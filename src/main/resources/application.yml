@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: eventflow-backend
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/eventflow?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:root123}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  graphql:
+    graphiql:
+      enabled: true
+    schema:
+      printer:
+        enabled: true
+
+server:
+  port: ${PORT:8084}
+
+eventflow:
+  jwt:
+    # Cle HMAC encodee en Base64 (au moins 256 bits). A remplacer par une variable d'environnement hors developpement.
+    secret: ${JWT_SECRET:YEwmAB7wU6mTDo9Yu9F3DrkPQBTOCWU2hmQH+PGohJFpTRhLTcAr7TFjfIZSmsHk}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  admin:
+    nom: Administrateur
+    email: ${ADMIN_EMAIL:admin@eventflow.ma}
+    mot-de-passe: ${ADMIN_PASSWORD:Admin12345}

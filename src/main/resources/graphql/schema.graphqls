@@ -1,0 +1,117 @@
+enum Role {
+  PARTICIPANT
+  ORGANISATEUR
+  ADMINISTRATEUR
+}
+
+enum StatutUtilisateur {
+  ACTIF
+  SUSPENDU
+}
+
+enum StatutEvenement {
+  EN_ATTENTE
+  APPROUVE
+  MASQUE
+  ANNULE
+  TERMINE
+}
+
+"Les dates sont au format ISO-8601 local, par exemple 2026-12-20T18:30:00"
+type Utilisateur {
+  id: ID!
+  nom: String!
+  email: String!
+  role: Role!
+  statut: StatutUtilisateur!
+  photo: String
+  ville: String
+  bio: String
+  dateInscription: String!
+}
+
+type Categorie {
+  id: ID!
+  nom: String!
+  description: String
+}
+
+type Evenement {
+  id: ID!
+  titre: String!
+  description: String
+  dateDebut: String!
+  dateFin: String!
+  adresse: String
+  ville: String
+  latitude: Float
+  longitude: Float
+  capacite: Int!
+  placesDisponibles: Int!
+  image: String
+  placesNumerotees: Boolean!
+  statut: StatutEvenement!
+  categorie: Categorie
+  organisateur: Utilisateur!
+}
+
+type PageEvenements {
+  contenu: [Evenement!]!
+  page: Int!
+  totalElements: Int!
+  totalPages: Int!
+}
+
+type AuthPayload {
+  token: String!
+  utilisateur: Utilisateur!
+}
+
+input InscriptionInput {
+  nom: String!
+  email: String!
+  motDePasse: String!
+  "PARTICIPANT ou ORGANISATEUR (le role administrateur est attribue par le systeme)"
+  role: Role!
+  ville: String
+}
+
+input EvenementInput {
+  titre: String!
+  description: String
+  categorieId: ID!
+  dateDebut: String!
+  dateFin: String!
+  adresse: String
+  ville: String
+  latitude: Float
+  longitude: Float
+  capacite: Int!
+  image: String
+  placesNumerotees: Boolean = false
+}
+
+input EvenementFiltre {
+  motCle: String
+  categorieId: ID
+  ville: String
+  aPartirDe: String
+}
+
+type Query {
+  me: Utilisateur
+  categories: [Categorie!]!
+  evenements(filtre: EvenementFiltre, page: Int = 0, taille: Int = 20): PageEvenements!
+  evenement(id: ID!): Evenement
+  mesEvenements: [Evenement!]!
+}
+
+type Mutation {
+  sInscrire(input: InscriptionInput!): AuthPayload!
+  connecter(email: String!, motDePasse: String!): AuthPayload!
+  creerEvenement(input: EvenementInput!): Evenement!
+  modifierEvenement(id: ID!, input: EvenementInput!): Evenement!
+  supprimerEvenement(id: ID!): Boolean!
+  annulerEvenement(id: ID!): Evenement!
+  modererEvenement(id: ID!, statut: StatutEvenement!): Evenement!
+}

@@ -1,0 +1,97 @@
+### Requetes de test pour le client HTTP d'IntelliJ IDEA (executer dans l'ordre avec le bouton vert)
+@host = http://localhost:8084
+
+### 1. Connexion administrateur
+POST {{host}}/graphql
+Content-Type: application/json
+
+{
+  "query": "mutation($e:String!,$p:String!){ connecter(email:$e, motDePasse:$p){ token utilisateur{ id role } } }",
+  "variables": { "e": "admin@eventflow.ma", "p": "Admin12345" }
+}
+
+> {%
+  client.global.set("adminToken", response.body.data.connecter.token);
+%}
+
+### 2. Inscription d'un organisateur (relancer la requete 3 si l'e-mail existe deja)
+POST {{host}}/graphql
+Content-Type: application/json
+
+{
+  "query": "mutation($in:InscriptionInput!){ sInscrire(input:$in){ token utilisateur{ id nom role } } }",
+  "variables": { "in": { "nom": "Ilham", "email": "ilham@test.ma", "motDePasse": "motdepasse1", "role": "ORGANISATEUR", "ville": "Tetouan" } }
+}
+
+> {%
+  client.global.set("orgToken", response.body.data.sInscrire.token);
+%}
+
+### 3. Connexion de l'organisateur
+POST {{host}}/graphql
+Content-Type: application/json
+
+{
+  "query": "mutation($e:String!,$p:String!){ connecter(email:$e, motDePasse:$p){ token utilisateur{ id role } } }",
+  "variables": { "e": "ilham@test.ma", "p": "motdepasse1" }
+}
+
+> {%
+  client.global.set("orgToken", response.body.data.connecter.token);
+%}
+
+### 4. Categories
+POST {{host}}/graphql
+Content-Type: application/json
+
+{ "query": "{ categories { id nom } }" }
+
+### 5. Creer un evenement (organisateur)
+POST {{host}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{orgToken}}
+
+{
+  "query": "mutation($in:EvenementInput!){ creerEvenement(input:$in){ id titre statut capacite placesDisponibles } }",
+  "variables": { "in": {
+    "titre": "Conference IA", "description": "Introduction a l'IA", "categorieId": "1",
+    "dateDebut": "2027-01-20T18:30:00", "dateFin": "2027-01-20T21:00:00",
+    "adresse": "FST Tetouan", "ville": "Tetouan", "latitude": 35.57, "longitude": -5.37, "capacite": 100
+  } }
+}
+
+> {%
+  client.global.set("eventId", response.body.data.creerEvenement.id);
+%}
+
+### 6. Moderer l'evenement (administrateur)
+POST {{host}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "query": "mutation($id:ID!){ modererEvenement(id:$id, statut:APPROUVE){ id statut } }",
+  "variables": { "id": "{{eventId}}" }
+}
+
+### 7. Rechercher des evenements (public)
+POST {{host}}/graphql
+Content-Type: application/json
+
+{
+  "query": "{ evenements(filtre:{ motCle:\"IA\" }, page:0, taille:10){ totalElements totalPages contenu{ id titre dateDebut placesDisponibles categorie{ nom } } } }"
+}
+
+### 8. Mes evenements (organisateur)
+POST {{host}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{orgToken}}
+
+{ "query": "{ mesEvenements { id titre statut } }" }
+
+### 9. Mon profil
+POST {{host}}/graphql
+Content-Type: application/json
+Authorization: Bearer {{orgToken}}
+
+{ "query": "{ me { id nom email role } }" }
