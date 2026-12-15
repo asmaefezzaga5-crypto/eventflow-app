@@ -1,0 +1,14 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: eventflow-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: eventflow
+    ports:
+      - "3306:3306"
+    volumes:
+      - eventflow-mysql-data:/var/lib/mysql
+
+volumes:
+  eventflow-mysql-data:

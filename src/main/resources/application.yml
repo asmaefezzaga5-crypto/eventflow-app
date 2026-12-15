@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: eventflow-backend
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/eventflow?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:root123}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  graphql:
+    graphiql:
+      enabled: true
+    schema:
+      printer:
+        enabled: true
+
+server:
+  port: ${PORT:8084}
+
+eventflow:
+  jwt:
+    # Cle HMAC encodee en Base64 (au moins 256 bits). A remplacer par une variable d'environnement hors developpement.
+    secret: ${JWT_SECRET:YEwmAB7wU6mTDo9Yu9F3DrkPQBTOCWU2hmQH+PGohJFpTRhLTcAr7TFjfIZSmsHk}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  qr:
+    # Cle HMAC (Base64) servant a signer les QR Codes des billets. A remplacer hors developpement.
+    secret: ${QR_SECRET:9lf2ojz1+rfCe+wyzcXWgsyqp35Ysngx69zro4PjzTzcqeLjk7inDqIlKx0dmUWf}
+  fcm:
+    # Mettre FCM_ENABLED=true et FCM_CREDENTIALS_PATH=chemin du fichier JSON du compte de service Firebase
+    enabled: ${FCM_ENABLED:false}
+    credentials-path: ${FCM_CREDENTIALS_PATH:}
+  rappels:
+    # Rappel envoye 24 h avant l'evenement ; verification toutes les heures
+    cron: ${RAPPELS_CRON:0 0 * * * *}
+  certificats:
+    # Les certificats ne peuvent etre generes qu'une fois l'evenement commence
+    evenement-commence-requis: ${CERTIFICATS_EVENEMENT_COMMENCE_REQUIS:false}
+  admin:
+    nom: Administrateur
+    email: ${ADMIN_EMAIL:admin@eventflow.ma}
+    mot-de-passe: ${ADMIN_PASSWORD:Admin12345}
