@@ -27,6 +27,7 @@ type Utilisateur {
   photo: String
   ville: String
   bio: String
+  centresInteret: [String!]!
   dateInscription: String!
 }
 
@@ -53,6 +54,18 @@ type Evenement {
   statut: StatutEvenement!
   categorie: Categorie
   organisateur: Utilisateur!
+  "Prevision Open-Meteo du jour de l'evenement (null au-dela de 15 jours ou si indisponible)"
+  meteo: Meteo
+}
+
+type Meteo {
+  code: Int!
+  libelle: String!
+  temperatureMin: Float!
+  temperatureMax: Float!
+  probabilitePluie: Int!
+  ventKmh: Float!
+  alerte: String
 }
 
 enum StatutReservation {
@@ -208,6 +221,15 @@ input EvenementInput {
   placesNumerotees: Boolean = false
 }
 
+"Champs absents = inchanges ; chaine vide = effacer"
+input ProfilInput {
+  nom: String
+  photo: String
+  ville: String
+  bio: String
+  centresInteret: [String!]
+}
+
 input EvenementFiltre {
   motCle: String
   categorieId: ID
@@ -220,6 +242,7 @@ type Query {
   categories: [Categorie!]!
   evenements(filtre: EvenementFiltre, page: Int = 0, taille: Int = 20): PageEvenements!
   evenement(id: ID!): Evenement
+  mesFavoris: [Evenement!]!
   mesEvenements: [Evenement!]!
   mesReservations: [Reservation!]!
   mesBillets: [Billet!]!
@@ -241,6 +264,9 @@ type Mutation {
   supprimerEvenement(id: ID!): Boolean!
   annulerEvenement(id: ID!): Evenement!
   modererEvenement(id: ID!, statut: StatutEvenement!): Evenement!
+  modifierProfil(input: ProfilInput!): Utilisateur!
+  ajouterAuxFavoris(evenementId: ID!): Boolean!
+  retirerDesFavoris(evenementId: ID!): Boolean!
   reserver(evenementId: ID!, nombrePlaces: Int!): Reservation!
   annulerReservation(id: ID!): Reservation!
   validerBillet(codeQR: String!, evenementId: ID!): ResultatValidation!
