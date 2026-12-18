@@ -13,6 +13,9 @@ class EventFlowApp extends ConsumerWidget {
       title: 'EventFlow',
       debugShowCheckedModeBanner: false,
       theme: appTheme(),
+      darkTheme: appThemeSombre(),
+      // Suit le réglage du téléphone (clair / sombre).
+      themeMode: ThemeMode.system,
       routerConfig: ref.watch(routerProvider),
     );
   }

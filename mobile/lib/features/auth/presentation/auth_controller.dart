@@ -17,20 +17,20 @@ class AuthController extends AsyncNotifier<Utilisateur?> {
     state = AsyncData(u);
   }
 
+  /// Crée le compte mais ne connecte PAS l'utilisateur : la page d'inscription
+  /// l'envoie ensuite vers l'écran de connexion.
   Future<void> inscrire({
     required String nom,
     required String email,
     required String motDePasse,
     required Role role,
-  }) async {
-    final u = await _repo.sInscrire(
-      nom: nom,
-      email: email,
-      motDePasse: motDePasse,
-      role: role,
-    );
-    state = AsyncData(u);
-  }
+  }) =>
+      _repo.creerCompte(
+        nom: nom,
+        email: email,
+        motDePasse: motDePasse,
+        role: role,
+      );
 
   Future<void> deconnecter() async {
     await _repo.seDeconnecter();
