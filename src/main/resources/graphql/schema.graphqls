@@ -56,6 +56,20 @@ type Evenement {
   organisateur: Utilisateur!
   "Prevision Open-Meteo du jour de l'evenement (null au-dela de 15 jours ou si indisponible)"
   meteo: Meteo
+  "Avis des participants, du plus recent au plus ancien"
+  avis: [Avis!]!
+  "Moyenne des notes (1 decimale), null s'il n'y a aucun avis"
+  noteMoyenne: Float
+  nbAvis: Int!
+}
+
+"Avis d'un participant (BF-24)"
+type Avis {
+  id: ID!
+  note: Int!
+  commentaire: String
+  dateCreation: String!
+  auteurNom: String!
 }
 
 type Meteo {
@@ -230,6 +244,61 @@ input ProfilInput {
   centresInteret: [String!]
 }
 
+enum EtatConnexion {
+  AUCUNE
+  DEMANDE_ENVOYEE
+  DEMANDE_RECUE
+  CONNECTES
+}
+
+enum StatutConnexion {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+}
+
+"Ce qu'un autre utilisateur peut voir de moi (jamais l'e-mail) - BF-19"
+type ProfilPublic {
+  id: ID!
+  nom: String!
+  photo: String
+  ville: String
+  bio: String
+  centresInteret: [String!]!
+  "Relation avec l'utilisateur connecte"
+  etat: EtatConnexion!
+  connexionId: ID
+}
+
+"Demande de connexion ou conversation (BF-21)"
+type Connexion {
+  id: ID!
+  statut: StatutConnexion!
+  dateCreation: String!
+  "L'autre personne, vue depuis l'utilisateur connecte"
+  personne: ProfilPublic!
+  dernierMessage: Message
+  nbNonLus: Int!
+}
+
+type Message {
+  id: ID!
+  contenu: String!
+  dateEnvoi: String!
+  "Vrai si j'en suis l'auteur"
+  moi: Boolean!
+  expediteurNom: String!
+}
+
+type StatistiquesPlateforme {
+  nbUtilisateurs: Int!
+  nbOrganisateurs: Int!
+  nbEvenements: Int!
+  nbEvenementsEnAttente: Int!
+  nbReservations: Int!
+  nbConnexions: Int!
+}
+
 input EvenementFiltre {
   motCle: String
   categorieId: ID
@@ -243,6 +312,18 @@ type Query {
   evenements(filtre: EvenementFiltre, page: Int = 0, taille: Int = 20): PageEvenements!
   evenement(id: ID!): Evenement
   mesFavoris: [Evenement!]!
+  profilPublic(id: ID!): ProfilPublic!
+  "Participants confirmes (visible par les participants, l'organisateur et l'administrateur)"
+  participants(evenementId: ID!): [ProfilPublic!]!
+  mesConnexions: [Connexion!]!
+  demandesRecues: [Connexion!]!
+  messages(connexionId: ID!): [Message!]!
+  "Administrateur : recherche par nom ou e-mail"
+  utilisateurs(recherche: String): [Utilisateur!]!
+  evenementsAModerer: [Evenement!]!
+  statistiquesPlateforme: StatistiquesPlateforme!
+  "Evenements a venir classes selon les centres d'interet, la ville et les favoris"
+  recommandations(limite: Int = 10): [Evenement!]!
   mesEvenements: [Evenement!]!
   mesReservations: [Reservation!]!
   mesBillets: [Billet!]!
@@ -267,6 +348,19 @@ type Mutation {
   modifierProfil(input: ProfilInput!): Utilisateur!
   ajouterAuxFavoris(evenementId: ID!): Boolean!
   retirerDesFavoris(evenementId: ID!): Boolean!
+  envoyerDemandeConnexion(destinataireId: ID!): Connexion!
+  accepterConnexion(id: ID!): Connexion!
+  refuserConnexion(id: ID!): Connexion!
+  envoyerMessage(connexionId: ID!, contenu: String!): Message!
+  suspendreUtilisateur(id: ID!): Utilisateur!
+  reactiverUtilisateur(id: ID!): Utilisateur!
+  changerRole(id: ID!, role: Role!): Utilisateur!
+  supprimerEvenementModeration(id: ID!): Boolean!
+  creerCategorie(nom: String!, description: String): Categorie!
+  supprimerCategorie(id: ID!): Boolean!
+  "Cree ou remplace son avis (participant, note de 1 a 5)"
+  laisserAvis(evenementId: ID!, note: Int!, commentaire: String): Avis!
+  supprimerAvis(evenementId: ID!): Boolean!
   reserver(evenementId: ID!, nombrePlaces: Int!): Reservation!
   annulerReservation(id: ID!): Reservation!
   validerBillet(codeQR: String!, evenementId: ID!): ResultatValidation!

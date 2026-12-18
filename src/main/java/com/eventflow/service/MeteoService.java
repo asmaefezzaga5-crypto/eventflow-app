@@ -41,7 +41,7 @@ public class MeteoService {
 
     public MeteoService(RestClient.Builder builder, ObjectMapper mapper,
                         @Value("${eventflow.meteo.url:https://api.open-meteo.com/v1/forecast}") String url) {
-        this.http = builder.build();
+        this.http = builder.requestFactory(new org.springframework.http.client.SimpleClientHttpRequestFactory() {{ setConnectTimeout(2000); setReadTimeout(2000); }}).build();
         this.mapper = mapper;
         this.url = url;
     }
