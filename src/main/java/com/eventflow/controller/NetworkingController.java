@@ -5,6 +5,7 @@ import com.eventflow.domain.Message;
 import com.eventflow.dto.ProfilPublic;
 import com.eventflow.security.CurrentUserService;
 import com.eventflow.service.NetworkingService;
+import com.eventflow.websocket.ChatWebSocketHandler;
 import java.util.List;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
@@ -18,10 +19,13 @@ public class NetworkingController {
 
     private final NetworkingService networking;
     private final CurrentUserService currentUser;
+    private final ChatWebSocketHandler chatTempsReel;
 
-    public NetworkingController(NetworkingService networking, CurrentUserService currentUser) {
+    public NetworkingController(NetworkingService networking, CurrentUserService currentUser,
+                                ChatWebSocketHandler chatTempsReel) {
         this.networking = networking;
         this.currentUser = currentUser;
+        this.chatTempsReel = chatTempsReel;
     }
 
     @QueryMapping
@@ -75,7 +79,10 @@ public class NetworkingController {
     @MutationMapping
     @PreAuthorize("isAuthenticated()")
     public Message envoyerMessage(@Argument Long connexionId, @Argument String contenu) {
-        return networking.envoyerMessage(currentUser.utilisateurRequis(), connexionId, contenu);
+        Message m = networking.envoyerMessage(currentUser.utilisateurRequis(), connexionId, contenu);
+        // Le message est enregistre (transaction validee) : on previent les ecrans ouverts (WebSocket).
+        chatTempsReel.notifierNouveauMessage(connexionId);
+        return m;
     }
 
     // ---- champs calcules (dependent de l'utilisateur connecte)
