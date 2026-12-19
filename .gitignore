@@ -8,3 +8,5 @@ target/
 src-backend.zip
 mobile/android/build/
 mobile/android/.kotlin/
+*adminsdk*.json
+firebase.json
