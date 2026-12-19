@@ -16,29 +16,126 @@ String moisCourt(DateTime d) => _moisCourts[d.month - 1];
 String heureCourte(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-/// Image d'événement (ou un fond violet dégradé si absente / illisible).
+/// Image d'événement. Tant que la photo charge (ou si elle est absente ou
+/// illisible), on affiche une illustration colorée propre à la catégorie.
 class ImageEvenement extends StatelessWidget {
-  const ImageEvenement({super.key, required this.url, this.hauteur = 140});
+  const ImageEvenement(
+      {super.key, required this.url, this.hauteur = 140, this.categorie});
 
   final String? url;
+  final double hauteur;
+  final String? categorie;
+
+  @override
+  Widget build(BuildContext context) {
+    final fond = _IllustrationCategorie(categorie: categorie, hauteur: hauteur);
+    if (url == null || !url!.startsWith('http')) return fond;
+    return SizedBox(
+      height: hauteur,
+      width: double.infinity,
+      child: Image.network(
+        url!,
+        height: hauteur,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        loadingBuilder: (_, enfant, progression) =>
+            progression == null ? enfant : fond,
+        errorBuilder: (_, __, ___) => fond,
+      ),
+    );
+  }
+}
+
+class _StyleCategorie {
+  const _StyleCategorie(this.icone, this.couleurs);
+  final IconData icone;
+  final List<Color> couleurs;
+}
+
+_StyleCategorie _styleDe(String? nom) {
+  final n = (nom ?? '').toLowerCase();
+  bool a(List<String> mots) => mots.any(n.contains);
+  if (a(['univers', 'etud', 'étud', 'acad'])) {
+    return const _StyleCategorie(
+        Icons.school_rounded, [Color(0xFF8B5CF6), Color(0xFF3B0F7A)]);
+  }
+  if (a(['sport'])) {
+    return const _StyleCategorie(
+        Icons.sports_soccer_rounded, [Color(0xFF22C55E), Color(0xFF14532D)]);
+  }
+  if (a(['music', 'musiq', 'concert', 'festival'])) {
+    return const _StyleCategorie(
+        Icons.music_note_rounded, [Color(0xFFFB923C), Color(0xFF9A3412)]);
+  }
+  if (a(['cultur', 'art', 'cin', 'théâtre', 'theatre', 'expo'])) {
+    return const _StyleCategorie(
+        Icons.theater_comedy_rounded, [Color(0xFFEC4899), Color(0xFF7E1D5C)]);
+  }
+  if (a(['conf', 'tech', 'info', 'intelligence', 'numer', 'numér'])) {
+    return const _StyleCategorie(
+        Icons.memory_rounded, [Color(0xFF38BDF8), Color(0xFF0C4A6E)]);
+  }
+  if (a(['nature', 'randon', 'voyage', 'aventure'])) {
+    return const _StyleCategorie(
+        Icons.terrain_rounded, [Color(0xFF2DD4BF), Color(0xFF134E4A)]);
+  }
+  return const _StyleCategorie(
+      Icons.celebration_rounded, [Color(0xFF8B5CF6), Color(0xFF3B0F7A)]);
+}
+
+class _IllustrationCategorie extends StatelessWidget {
+  const _IllustrationCategorie({required this.categorie, required this.hauteur});
+
+  final String? categorie;
   final double hauteur;
 
   @override
   Widget build(BuildContext context) {
-    final fond = Container(
+    final style = _styleDe(categorie);
+    final taille = hauteur * 0.45 > 84 ? 84.0 : hauteur * 0.45;
+    return Container(
       height: hauteur,
       width: double.infinity,
-      decoration: const BoxDecoration(gradient: Marque.degrade),
-      child: const Icon(Icons.celebration_rounded,
-          size: 56, color: Colors.white70),
-    );
-    if (url == null || !url!.startsWith('http')) return fond;
-    return Image.network(
-      url!,
-      height: hauteur,
-      width: double.infinity,
-      fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => fond,
+      clipBehavior: Clip.hardEdge,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: style.couleurs,
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -hauteur * 0.15,
+            top: -hauteur * 0.25,
+            child: Container(
+              width: hauteur * 0.9,
+              height: hauteur * 0.9,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.08),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -hauteur * 0.2,
+            bottom: -hauteur * 0.4,
+            child: Container(
+              width: hauteur * 0.9,
+              height: hauteur * 0.9,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+          ),
+          Center(
+            child: Icon(style.icone,
+                size: taille, color: Colors.white.withValues(alpha: 0.88)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -109,7 +206,8 @@ class CarteEvenement extends ConsumerWidget {
             children: [
               Stack(
                 children: [
-                  ImageEvenement(url: e.image, hauteur: 170),
+                  ImageEvenement(
+                url: e.image, hauteur: 170, categorie: e.categorie?.nom),
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api.dart';
+import '../../core/graphql_client.dart';
 import '../admin/presentation/admin_categories_page.dart';
 import '../admin/presentation/admin_dashboard_page.dart';
 import '../admin/presentation/admin_moderation_page.dart';
@@ -10,6 +12,7 @@ import '../auth/presentation/auth_controller.dart';
 import '../carte/presentation/carte_page.dart';
 import '../favoris/presentation/favoris_page.dart';
 import '../notifications/presentation/notifications_page.dart';
+import '../notifications/push_service.dart';
 import '../organisateur/presentation/mes_evenements_page.dart';
 import '../profil/presentation/profil_page.dart';
 import '../reseau/presentation/reseau_page.dart';
@@ -40,6 +43,29 @@ class ShellPage extends ConsumerStatefulWidget {
 
 class _ShellPageState extends ConsumerState<ShellPage> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    PushService.demarrer(
+      enregistrer: (jeton) => gqlMutation(
+        ref.read(graphQLClientProvider),
+        r'mutation($j: String!) { enregistrerJetonFcm(jeton: $j) }',
+        {'j': jeton},
+      ),
+      rafraichir: () {
+        if (!mounted) return;
+        ref.invalidate(notificationsProvider);
+        ref.invalidate(nbNonLuesProvider);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    PushService.arreter();
+    super.dispose();
+  }
 
   List<_Onglet> _onglets(Role role, int nonLues, int demandes) {
     switch (role) {

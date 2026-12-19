@@ -369,5 +369,7 @@ type Mutation {
   enregistrerJetonFcm(jeton: String!): Boolean!
   marquerNotificationLue(id: ID!): Notification!
   marquerToutesNotificationsLues: Int!
+  "Admin : envoie maintenant les alertes meteo (le planificateur le fait chaque heure). simuler = test sans meteo defavorable reelle"
+  declencherAlertesMeteo(simuler: Boolean = false): Int!
   genererCertificats(evenementId: ID!): [Certificat!]!
 }
