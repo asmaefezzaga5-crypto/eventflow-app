@@ -200,7 +200,8 @@ class _Contenu extends StatelessWidget {
       children: [
         Stack(
           children: [
-            ImageEvenement(url: e.image, hauteur: 300),
+            ImageEvenement(
+                url: e.image, hauteur: 300, categorie: e.categorie?.nom),
             Positioned(
               top: 0,
               left: 0,

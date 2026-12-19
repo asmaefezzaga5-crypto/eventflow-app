@@ -1,0 +1,5 @@
+LOT 9 - BF-23 push FCM (cote Flutter)
+1) cd C:\Projets\eventflow-app\mobile
+2) flutter pub add firebase_core firebase_messaging
+3) Extraire ce zip DANS mobile\ (remplace android\settings.gradle.kts, android\app\build.gradle.kts, lib\features\home\shell_page.dart, ajoute lib\features\notifications\push_service.dart)
+4) flutter analyze

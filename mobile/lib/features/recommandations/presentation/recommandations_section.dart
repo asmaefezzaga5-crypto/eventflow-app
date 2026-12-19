@@ -79,7 +79,8 @@ class _CarteReco extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ImageEvenement(url: e.image, hauteur: 105),
+              ImageEvenement(
+                url: e.image, hauteur: 105, categorie: e.categorie?.nom),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(

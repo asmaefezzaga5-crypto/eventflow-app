@@ -83,7 +83,8 @@ class _TuileEvenement extends StatelessWidget {
             SizedBox(
               width: 96,
               height: 96,
-              child: ImageEvenement(url: e.image, hauteur: 96),
+              child: ImageEvenement(
+                url: e.image, hauteur: 96, categorie: e.categorie?.nom),
             ),
             Expanded(
               child: Padding(

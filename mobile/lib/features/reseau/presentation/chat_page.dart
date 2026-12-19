@@ -8,7 +8,7 @@ import '../domain/reseau.dart';
 import 'reseau_providers.dart';
 
 /// Conversation avec une connexion (BF-22).
-/// Les nouveaux messages arrivent par interrogation du serveur toutes les 3 secondes.
+/// Les nouveaux messages arrivent par interrogation du serveur toutes les 1,5 secondes.
 class ChatPage extends ConsumerStatefulWidget {
   const ChatPage({super.key, required this.connexionId, required this.nom});
 
@@ -27,7 +27,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   void initState() {
     super.initState();
-    _minuteur = Timer.periodic(const Duration(seconds: 3), (_) {
+    _minuteur = Timer.periodic(const Duration(milliseconds: 1500), (_) {
       if (mounted) ref.invalidate(messagesProvider(widget.connexionId));
     });
   }

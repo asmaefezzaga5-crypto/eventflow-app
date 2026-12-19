@@ -77,7 +77,8 @@ class AdminModerationPage extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          ImageEvenement(url: e.image, hauteur: 110),
+                          ImageEvenement(
+                url: e.image, hauteur: 110, categorie: e.categorie?.nom),
                           Padding(
                             padding: const EdgeInsets.all(14),
                             child: Column(
