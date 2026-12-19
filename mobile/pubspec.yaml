@@ -39,6 +39,13 @@ dependencies:
   go_router: ^18.2.1
   graphql_flutter: ^5.3.0
   flutter_secure_storage: ^11.2.0
+  http: ^1.7.0
+  latlong2: ^0.10.1
+  flutter_map: ^8.4.0
+  geolocator: ^14.0.1
+  shared_preferences: ^2.5.6
+  add_2_calendar: ^3.1.1
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

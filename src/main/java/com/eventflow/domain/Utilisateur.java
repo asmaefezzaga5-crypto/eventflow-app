@@ -52,4 +52,8 @@ public class Utilisateur {
     private LocalDateTime dateInscription = LocalDateTime.now();
 
     private String jetonFcm;
+
+    /** Centres d'interet (BF-04), separes par des virgules ; exposes en liste par ProfilController. */
+    @Column(length = 500)
+    private String centresInteretCsv;
 }

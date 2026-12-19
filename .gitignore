@@ -4,3 +4,6 @@ target/
 .vscode/
 *.log
 .env
+
+src-backend.zip
+mobile/android/build/

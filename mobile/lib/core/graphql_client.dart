@@ -18,6 +18,6 @@ final graphQLClientProvider = Provider<GraphQLClient>((ref) {
 
   return GraphQLClient(
     link: authLink.concat(HttpLink(Config.apiUrl)),
-    cache: GraphQLCache(),
+    cache: GraphQLCache(), queryRequestTimeout: const Duration(seconds: 20),
   );
 });

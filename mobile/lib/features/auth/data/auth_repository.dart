@@ -64,6 +64,31 @@ class AuthRepository {
     return _traiterAuth(res, 'sInscrire');
   }
 
+  /// Crée le compte SANS connecter l'utilisateur : le jeton renvoyé par le
+  /// serveur est ignoré, l'utilisateur doit passer par l'écran de connexion.
+  Future<void> creerCompte({
+    required String nom,
+    required String email,
+    required String motDePasse,
+    required Role role,
+  }) async {
+    final res = await _client.mutate(MutationOptions(
+      document: gql(_mutationInscription),
+      variables: {
+        'input': {
+          'nom': nom,
+          'email': email,
+          'motDePasse': motDePasse,
+          'role': role.name.toUpperCase(),
+        },
+      },
+      fetchPolicy: FetchPolicy.noCache,
+    ));
+    if (res.hasException) {
+      throw AuthException(_messageErreur(res.exception!));
+    }
+  }
+
   /// Au démarrage : si un jeton est stocké, on récupère l'utilisateur.
   Future<Utilisateur?> restaurerSession() async {
     final token = await _stockage.lire();
@@ -93,7 +118,7 @@ class AuthRepository {
 
   String _messageErreur(OperationException e) {
     if (e.linkException != null) {
-      return 'Serveur injoignable. Vérifie ta connexion.';
+      return 'Serveur injoignable. [DIAG] ' + e.linkException.toString();
     }
     if (e.graphqlErrors.isNotEmpty) return e.graphqlErrors.first.message;
     return 'Une erreur est survenue.';

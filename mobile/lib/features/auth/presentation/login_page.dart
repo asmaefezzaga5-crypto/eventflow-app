@@ -3,10 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../domain/utilisateur.dart';
+import '../../../core/ui.dart';
 import 'auth_controller.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.email, this.inscrit = false});
+
+  /// E-mail pré-rempli (après une inscription).
+  final String? email;
+
+  /// Vrai juste après la création d'un compte : affiche un message de succès.
+  final bool inscrit;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -17,7 +24,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _email = TextEditingController();
   final _mdp = TextEditingController();
   bool _chargement = false;
+  bool _masque = true;
   String? _erreur;
+
+  @override
+  void initState() {
+    super.initState();
+    _email.text = widget.email ?? '';
+  }
 
   @override
   void dispose() {
@@ -46,67 +60,88 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Connexion')),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    return PageAuth(
+      titre: 'Bon retour 👋',
+      sousTitre: 'Connectez-vous pour découvrir les événements près de vous.',
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.inscrit) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF16A34A).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
                   children: [
-                    Text('EventFlow',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineMedium),
-                    const SizedBox(height: 32),
-                    TextFormField(
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(labelText: 'E-mail'),
-                      validator: (v) => (v == null || !v.contains('@'))
-                          ? 'E-mail invalide'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _mdp,
-                      obscureText: true,
-                      decoration:
-                          const InputDecoration(labelText: 'Mot de passe'),
-                      validator: (v) => (v == null || v.isEmpty)
-                          ? 'Mot de passe requis'
-                          : null,
-                    ),
-                    if (_erreur != null) ...[
-                      const SizedBox(height: 16),
-                      Text(_erreur!,
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.error)),
-                    ],
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: _chargement ? null : _valider,
-                      child: _chargement
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Se connecter'),
-                    ),
-                    TextButton(
-                      onPressed: () => context.go('/inscription'),
-                      child: const Text("Pas de compte ? S'inscrire"),
+                    Icon(Icons.check_circle_outline, color: Color(0xFF16A34A)),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text('Compte créé ! Connectez-vous pour continuer.'),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+            ],
+            TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'E-mail',
+                prefixIcon: Icon(Icons.mail_outline),
+              ),
+              validator: (v) =>
+                  (v == null || !v.contains('@')) ? 'E-mail invalide' : null,
             ),
-          ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _mdp,
+              obscureText: _masque,
+              decoration: InputDecoration(
+                labelText: 'Mot de passe',
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  tooltip: _masque ? 'Afficher' : 'Masquer',
+                  icon: Icon(_masque
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined),
+                  onPressed: () => setState(() => _masque = !_masque),
+                ),
+              ),
+              validator: (v) =>
+                  (v == null || v.isEmpty) ? 'Mot de passe requis' : null,
+            ),
+            if (_erreur != null) ...[
+              const SizedBox(height: 16),
+              BandeauErreur(_erreur!),
+            ],
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: _chargement ? null : _valider,
+              child: _chargement
+                  ? const SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.5, color: Colors.white))
+                  : const Text('Se connecter'),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('Pas encore de compte ?'),
+                TextButton(
+                  onPressed: () => context.go('/inscription'),
+                  child: const Text("S'inscrire"),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
