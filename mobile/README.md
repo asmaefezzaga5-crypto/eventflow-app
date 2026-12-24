@@ -1,4 +1,4 @@
-# mobile
+# eventflow_mobile
 
 A new Flutter project.
 

@@ -1,0 +1,38 @@
+"http" is already in "dependencies". Will try to update the constraint.
+"path_provider" is already in "dependencies". Will try to update the constraint.
+"open_filex" is already in "dependencies". Will try to update the constraint.
+"flutter_file_dialog" is already in "dependencies". Will try to update the constraint.
+Resolving dependencies...
+Downloading packages...
++ cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
++ file 7.0.1
++ flutter_pdfview 2.7.0
++ flutter_pdfview_platform_interface 1.5.0
++ flutter_pdfview_rust 0.1.8
+  flutter_riverpod 2.6.1 (3.5.0 available)
+  gql_dedupe_link 2.0.4-alpha+1715521079596 (4.0.0 available)
+  hive_ce 2.25.0 (2.26.2 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
++ mime 2.1.0
+  path_provider_android 2.3.1 (2.3.2 available)
+  path_provider_foundation 2.6.0 (2.6.1 available)
+  path_provider_linux 2.2.2 (2.2.3 available)
+  path_provider_windows 2.3.0 (2.3.1 available)
+  qr 3.0.3 (4.0.1 available)
+  riverpod 2.6.1 (3.5.0 available)
++ share_plus 13.3.1
++ share_plus_platform_interface 7.2.0
+  test_api 0.7.14 (0.7.16 available)
++ url_launcher 6.3.3
++ url_launcher_android 6.3.35
++ url_launcher_ios 6.4.2
++ url_launcher_linux 3.2.3
++ url_launcher_macos 3.2.6
++ url_launcher_platform_interface 2.3.2
++ url_launcher_web 2.4.3
++ url_launcher_windows 3.1.7
+  vector_math 2.4.3 (2.4.4 available)
+Changed 16 dependencies!
+14 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.

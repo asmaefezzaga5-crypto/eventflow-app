@@ -9,14 +9,14 @@ class EventFlowApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: 'EventFlow',
       debugShowCheckedModeBanner: false,
-      theme: appTheme(),
-      darkTheme: appThemeSombre(),
-      // Suit le réglage du téléphone (clair / sombre).
+      theme: AppTheme.clair(),
+      darkTheme: AppTheme.sombre(),
       themeMode: ThemeMode.system,
-      routerConfig: ref.watch(routerProvider),
+      routerConfig: router,
     );
   }
 }
