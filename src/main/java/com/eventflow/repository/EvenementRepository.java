@@ -1,6 +1,8 @@
 package com.eventflow.repository;
 
+import java.time.LocalDateTime;
 import com.eventflow.domain.Evenement;
+import com.eventflow.domain.StatutEvenement;
 import com.eventflow.domain.Utilisateur;
 import jakarta.persistence.LockModeType;
 import java.util.List;
@@ -15,8 +17,12 @@ public interface EvenementRepository extends JpaRepository<Evenement, Long>, Jpa
 
     List<Evenement> findByOrganisateurOrderByDateDebutAsc(Utilisateur organisateur);
 
+    List<Evenement> findByStatutOrderByDateCreationAsc(StatutEvenement statut);
+
     /** Charge l'evenement avec un verrou en ecriture : la verification de capacite devient atomique (BNF-10). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Evenement e where e.id = :id")
     Optional<Evenement> findByIdForUpdate(@Param("id") Long id);
+
+    List<Evenement> findByDateDebutGreaterThanEqualAndDateDebutLessThan(LocalDateTime debut, LocalDateTime fin);
 }

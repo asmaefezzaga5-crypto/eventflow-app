@@ -12,5 +12,7 @@ public record EvenementInput(
         Double longitude,
         Integer capacite,
         String image,
-        Boolean placesNumerotees) {
+        Boolean placesNumerotees,
+        Integer nbRangees,
+        Integer nbColonnes) {
 }

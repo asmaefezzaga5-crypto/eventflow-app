@@ -44,6 +44,11 @@ public class Billet {
 
     private LocalDateTime dateValidation;
 
+    /** Siege attribue pour un evenement a places numerotees (BF-13), sinon null. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "siege_id")
+    private Siege siege;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "valide_par_id")
     private Utilisateur validePar;

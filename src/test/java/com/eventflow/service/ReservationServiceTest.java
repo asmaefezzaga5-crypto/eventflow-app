@@ -13,6 +13,7 @@ import com.eventflow.domain.Billet;
 import com.eventflow.domain.Evenement;
 import com.eventflow.domain.Reservation;
 import com.eventflow.domain.Role;
+import com.eventflow.domain.Siege;
 import com.eventflow.domain.StatutBillet;
 import com.eventflow.domain.StatutEvenement;
 import com.eventflow.domain.StatutReservation;
@@ -25,11 +26,14 @@ import com.eventflow.repository.ReservationRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -45,6 +49,8 @@ class ReservationServiceTest {
     private NotificationService notifications;
     @Mock
     private ApplicationEventPublisher publisher;
+    @Mock
+    private PlanSalleService planSalles;
 
     private ReservationService service;
     private Utilisateur participant;
@@ -53,7 +59,7 @@ class ReservationServiceTest {
     @BeforeEach
     void preparer() {
         QrCodeService qr = new QrCodeService("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=");
-        service = new ReservationService(evenements, reservations, billets, qr, notifications, publisher);
+        service = new ReservationService(evenements, reservations, billets, qr, notifications, publisher, planSalles);
 
         participant = new Utilisateur();
         participant.setId(7L);
@@ -81,6 +87,61 @@ class ReservationServiceTest {
         assertEquals(7, evenement.getPlacesDisponibles());
         verify(billets, times(3)).save(any(Billet.class));
         verify(notifications).notifier(any(), any(), any(), any());
+    }
+
+    @Test
+    void les_sieges_choisis_sont_attribues_aux_billets_et_marques_occupes() {
+        evenement.setPlacesNumerotees(true);
+        Siege a1 = new Siege();
+        a1.setId(1L);
+        Siege a2 = new Siege();
+        a2.setId(2L);
+        lenient().when(planSalles.verifierChoix(evenement, List.of(1L, 2L), 2)).thenReturn(List.of(a1, a2));
+
+        service.reserver(1L, 2, List.of(1L, 2L), participant);
+
+        ArgumentCaptor<Billet> billetsSauves = ArgumentCaptor.forClass(Billet.class);
+        verify(billets, times(2)).save(billetsSauves.capture());
+        assertEquals(a1, billetsSauves.getAllValues().get(0).getSiege());
+        assertEquals(a2, billetsSauves.getAllValues().get(1).getSiege());
+        verify(planSalles).occuper(List.of(a1, a2));
+        assertEquals(8, evenement.getPlacesDisponibles());
+    }
+
+    @Test
+    void sans_choix_les_premiers_sieges_libres_sont_attribues() {
+        evenement.setPlacesNumerotees(true);
+        Siege a1 = new Siege();
+        lenient().when(planSalles.premiersLibres(evenement, 1)).thenReturn(List.of(a1));
+
+        service.reserver(1L, 1, participant);
+
+        verify(planSalles).occuper(List.of(a1));
+    }
+
+    @Test
+    void choisir_des_sieges_sur_un_evenement_non_numerote_est_refuse() {
+        assertThrows(ApiException.class, () -> service.reserver(1L, 1, List.of(5L), participant));
+    }
+
+    @Test
+    void l_annulation_libere_aussi_les_sieges() {
+        evenement.setPlacesDisponibles(8);
+        Reservation reservation = new Reservation();
+        reservation.setId(30L);
+        reservation.setParticipant(participant);
+        reservation.setEvenement(evenement);
+        reservation.setNombrePlaces(2);
+        Siege a1 = new Siege();
+        Billet b1 = new Billet();
+        b1.setSiege(a1);
+        Billet b2 = new Billet();
+        lenient().when(reservations.findById(30L)).thenReturn(Optional.of(reservation));
+        lenient().when(billets.findByReservation(reservation)).thenReturn(List.of(b1, b2));
+
+        service.annuler(30L, participant);
+
+        verify(planSalles).liberer(List.of(a1));
     }
 
     @Test
@@ -161,5 +222,39 @@ class ReservationServiceTest {
         lenient().when(billets.findByReservation(reservation)).thenReturn(List.of(utilise));
 
         assertThrows(ApiException.class, () -> service.annuler(22L, participant));
+    }
+
+    @Test
+    void une_deuxieme_reservation_confirmee_pour_le_meme_evenement_est_refusee() {
+        lenient().when(reservations.existsByParticipantAndEvenementAndStatut(
+                participant, evenement, StatutReservation.CONFIRMEE)).thenReturn(true);
+
+        ApiException e = assertThrows(ApiException.class, () -> service.reserver(1L, 1, participant));
+        assertTrue(e.getMessage().toLowerCase().contains("deja"));
+        assertEquals(10, evenement.getPlacesDisponibles());
+        verify(billets, never()).save(any(Billet.class));
+    }
+
+    @Test
+    void une_nouvelle_reservation_est_autorisee_si_la_precedente_a_ete_annulee() {
+        lenient().when(reservations.existsByParticipantAndEvenementAndStatut(
+                participant, evenement, StatutReservation.CONFIRMEE)).thenReturn(false);
+
+        Reservation r = service.reserver(1L, 2, participant);
+
+        assertEquals(StatutReservation.CONFIRMEE, r.getStatut());
+        assertEquals(8, evenement.getPlacesDisponibles());
+    }
+
+    @Test
+    void le_verrou_pessimiste_precede_la_verification_anti_doublon_contre_la_concurrence() {
+        service.reserver(1L, 1, participant);
+
+        InOrder ordre = Mockito.inOrder(evenements, reservations, billets);
+        ordre.verify(evenements).findByIdForUpdate(1L);
+        ordre.verify(reservations).existsByParticipantAndEvenementAndStatut(
+                participant, evenement, StatutReservation.CONFIRMEE);
+        ordre.verify(evenements).save(evenement);
+        ordre.verify(billets).save(any(Billet.class));
     }
 }

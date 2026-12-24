@@ -5,6 +5,8 @@ import com.eventflow.domain.Evenement;
 import com.eventflow.domain.Reservation;
 import com.eventflow.security.CurrentUserService;
 import com.eventflow.service.ReservationService;
+import com.eventflow.exception.ApiException;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
@@ -26,8 +28,20 @@ public class ReservationController {
 
     @MutationMapping
     @PreAuthorize("hasRole('PARTICIPANT')")
-    public Reservation reserver(@Argument Long evenementId, @Argument int nombrePlaces) {
-        return reservationService.reserver(evenementId, nombrePlaces, currentUser.utilisateurRequis());
+    public Reservation reserver(@Argument Long evenementId, @Argument int nombrePlaces,
+                                @Argument List<String> siegeIds) {
+        List<Long> sieges = null;
+        if (siegeIds != null) {
+            sieges = new ArrayList<>();
+            for (String texte : siegeIds) {
+                try {
+                    sieges.add(Long.valueOf(texte.trim()));
+                } catch (NumberFormatException e) {
+                    throw ApiException.demandeInvalide("Identifiant de siege invalide : " + texte);
+                }
+            }
+        }
+        return reservationService.reserver(evenementId, nombrePlaces, sieges, currentUser.utilisateurRequis());
     }
 
     @MutationMapping

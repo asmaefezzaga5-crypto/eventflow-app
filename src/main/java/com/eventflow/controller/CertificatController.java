@@ -1,6 +1,7 @@
 package com.eventflow.controller;
 
 import com.eventflow.domain.Certificat;
+import com.eventflow.dto.EligibiliteCertificats;
 import com.eventflow.dto.VerificationCertificat;
 import com.eventflow.security.CurrentUserService;
 import com.eventflow.service.CertificatService;
@@ -43,5 +44,19 @@ public class CertificatController {
     @SchemaMapping(typeName = "Certificat", field = "urlPdf")
     public String urlPdf(Certificat certificat) {
         return "/api/certificats/" + certificat.getNumero() + "/pdf";
+    }
+
+    /** Certificats delivres pour un evenement : proprietaire ou administrateur. */
+    @QueryMapping
+    @PreAuthorize("hasAnyRole('ORGANISATEUR', 'ADMINISTRATEUR')")
+    public List<Certificat> certificatsEvenement(@Argument Long evenementId) {
+        return certificatService.certificatsEvenement(evenementId, currentUser.utilisateurRequis());
+    }
+
+    /** Participants eligibles (presents, reservation valide) et etat de leurs certificats. */
+    @QueryMapping
+    @PreAuthorize("hasAnyRole('ORGANISATEUR', 'ADMINISTRATEUR')")
+    public EligibiliteCertificats eligibiliteCertificats(@Argument Long evenementId) {
+        return certificatService.eligibilite(evenementId, currentUser.utilisateurRequis());
     }
 }

@@ -2,6 +2,8 @@ package com.eventflow.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 
 import com.eventflow.domain.Evenement;
@@ -55,7 +57,8 @@ class StatistiquesServiceTest {
 
         lenient().when(evenements.findById(10L)).thenReturn(Optional.of(evenement));
         lenient().when(billets.compter(evenement, StatutBillet.UTILISE)).thenReturn(10L);
-        lenient().when(attente.countByEvenement(evenement)).thenReturn(3L);
+        // ADAPTE : seules les demandes ouvertes (EN_ATTENTE ou PROPOSEE) comptent, l'historique est conserve
+        lenient().when(attente.countByEvenementAndStatutIn(eq(evenement), anyCollection())).thenReturn(3L);
     }
 
     @Test

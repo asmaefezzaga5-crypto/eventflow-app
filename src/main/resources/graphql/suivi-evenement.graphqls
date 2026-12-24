@@ -1,0 +1,69 @@
+"Point d'une courbe : debut du jour ou de l'heure (ISO-8601 local) et valeur reelle"
+type PointSerie {
+  instant: String!
+  valeur: Int!
+}
+
+type StatistiquesDetaillees {
+  capacite: Int!
+  placesReservees: Int!
+  placesDisponibles: Int!
+  "Pourcentage de places reservees"
+  tauxRemplissage: Float!
+  reservationsConfirmees: Int!
+  reservationsAnnulees: Int!
+  billetsValides: Int!
+  billetsUtilises: Int!
+  billetsAnnules: Int!
+  billetsExpires: Int!
+  evenementTermine: Boolean!
+  "Billets non annules jamais scannes ; 0 tant que l'evenement n'est pas termine"
+  participantsAbsents: Int!
+  "Pourcentage de billets non annules effectivement scannes"
+  tauxPresence: Float!
+  "Places reservees par jour (reservations creees, confirmees ou annulees ensuite)"
+  reservationsParJour: [PointSerie!]!
+  "Entrees validees par heure"
+  entreesParHeure: [PointSerie!]!
+}
+
+"Billet vu par l'organisateur : ni code QR ni signature"
+type BilletResume {
+  id: ID!
+  statut: StatutBillet!
+  dateValidation: String
+  siege: String
+}
+
+"Reservation d'un participant : le nom seulement, pas d'e-mail"
+type ReservationParticipant {
+  reservationId: ID!
+  participantNom: String!
+  nombrePlaces: Int!
+  statut: StatutReservation!
+  dateReservation: String!
+  billets: [BilletResume!]!
+}
+
+type PageReservationsEvenement {
+  contenu: [ReservationParticipant!]!
+  page: Int!
+  totalElements: Int!
+  totalPages: Int!
+}
+
+type HistoriqueValidation {
+  billetId: ID!
+  participantNom: String!
+  dateValidation: String!
+  siege: String
+}
+
+extend type Query {
+  "Proprietaire de l'evenement ou administrateur"
+  statistiquesDetaillees(evenementId: ID!): StatistiquesDetaillees!
+  "Proprietaire uniquement ; recherche par nom, filtre par statut de reservation, taille max 50"
+  reservationsEvenement(evenementId: ID!, recherche: String, statut: StatutReservation, page: Int = 0, taille: Int = 20): PageReservationsEvenement!
+  "Proprietaire uniquement ; dernieres entrees validees (limite max 200)"
+  historiqueValidations(evenementId: ID!, limite: Int = 50): [HistoriqueValidation!]!
+}

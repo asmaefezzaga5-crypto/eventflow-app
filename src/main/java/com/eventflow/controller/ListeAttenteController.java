@@ -1,6 +1,9 @@
 package com.eventflow.controller;
 
 import com.eventflow.domain.EntreeListeAttente;
+import com.eventflow.domain.Reservation;
+import com.eventflow.dto.DemandeAttente;
+import com.eventflow.dto.SituationAttente;
 import com.eventflow.security.CurrentUserService;
 import com.eventflow.service.ListeAttenteService;
 import java.util.List;
@@ -43,5 +46,26 @@ public class ListeAttenteController {
     @SchemaMapping(typeName = "EntreeListeAttente", field = "rang")
     public int rang(EntreeListeAttente entree) {
         return listeAttenteService.rang(entree);
+    }
+
+    /** Confirme la place proposee (avant l'echeance) et cree la reservation. */
+    @MutationMapping
+    @PreAuthorize("hasRole('PARTICIPANT')")
+    public Reservation confirmerPlaceAttente(@Argument Long evenementId) {
+        return listeAttenteService.confirmer(evenementId, currentUser.utilisateurRequis());
+    }
+
+    /** Liste d'attente complete de l'evenement : proprietaire uniquement. */
+    @QueryMapping
+    @PreAuthorize("hasRole('ORGANISATEUR')")
+    public SituationAttente situationListeAttente(@Argument Long evenementId) {
+        return listeAttenteService.situation(evenementId, currentUser.utilisateurRequis());
+    }
+
+    /** Propose la place au prochain participant : memes regles que la promotion automatique. */
+    @MutationMapping
+    @PreAuthorize("hasRole('ORGANISATEUR')")
+    public DemandeAttente promouvoirSuivantAttente(@Argument Long evenementId) {
+        return listeAttenteService.promouvoirSuivant(evenementId, currentUser.utilisateurRequis());
     }
 }

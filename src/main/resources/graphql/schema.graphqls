@@ -98,6 +98,9 @@ enum ResultatScan {
   VALIDE
   DEJA_UTILISE
   INVALIDE
+  ANNULE
+  EVENEMENT_TERMINE
+  EVENEMENT_NON_AUTORISE
 }
 
 type Billet {
@@ -107,6 +110,8 @@ type Billet {
   dateEmission: String!
   dateValidation: String
   evenement: Evenement!
+  "Siege attribue (evenements a places numerotees)"
+  siege: Siege
 }
 
 type Reservation {
@@ -199,6 +204,19 @@ type VerificationCertificat {
   dateGeneration: String
 }
 
+type Siege {
+  id: ID!
+  rangee: String!
+  numero: Int!
+  occupe: Boolean!
+}
+
+type PlanSalle {
+  nbRangees: Int!
+  nbColonnes: Int!
+  sieges: [Siege!]!
+}
+
 type PageEvenements {
   contenu: [Evenement!]!
   page: Int!
@@ -233,6 +251,9 @@ input EvenementInput {
   capacite: Int!
   image: String
   placesNumerotees: Boolean = false
+  "Obligatoires si placesNumerotees : la capacite est alors nbRangees x nbColonnes"
+  nbRangees: Int
+  nbColonnes: Int
 }
 
 "Champs absents = inchanges ; chaine vide = effacer"
@@ -320,11 +341,11 @@ type Query {
   messages(connexionId: ID!): [Message!]!
   "Administrateur : recherche par nom ou e-mail"
   utilisateurs(recherche: String): [Utilisateur!]!
-  evenementsAModerer: [Evenement!]!
   statistiquesPlateforme: StatistiquesPlateforme!
   "Evenements a venir classes selon les centres d'interet, la ville et les favoris"
   recommandations(limite: Int = 10): [Evenement!]!
   mesEvenements: [Evenement!]!
+  evenementsAModerer: [Evenement!]!
   mesReservations: [Reservation!]!
   mesBillets: [Billet!]!
   mesAttentes: [EntreeListeAttente!]!
@@ -335,6 +356,8 @@ type Query {
   tableauDeBord: TableauDeBord!
   mesCertificats: [Certificat!]!
   verifierCertificat(numero: String!): VerificationCertificat!
+  planSalle(evenementId: ID!): PlanSalle
+  urlRapportEvenement(evenementId: ID!): String!
 }
 
 type Mutation {
@@ -361,7 +384,8 @@ type Mutation {
   "Cree ou remplace son avis (participant, note de 1 a 5)"
   laisserAvis(evenementId: ID!, note: Int!, commentaire: String): Avis!
   supprimerAvis(evenementId: ID!): Boolean!
-  reserver(evenementId: ID!, nombrePlaces: Int!): Reservation!
+  "siegeIds : sieges choisis (evenements numerotes) ; sans choix, les premiers sieges libres sont attribues"
+  reserver(evenementId: ID!, nombrePlaces: Int!, siegeIds: [ID!]): Reservation!
   annulerReservation(id: ID!): Reservation!
   validerBillet(codeQR: String!, evenementId: ID!): ResultatValidation!
   rejoindreListeAttente(evenementId: ID!, nombrePlaces: Int!): EntreeListeAttente!

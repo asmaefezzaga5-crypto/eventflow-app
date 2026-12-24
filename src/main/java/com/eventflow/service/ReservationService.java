@@ -3,6 +3,7 @@ package com.eventflow.service;
 import com.eventflow.domain.Billet;
 import com.eventflow.domain.Evenement;
 import com.eventflow.domain.Reservation;
+import com.eventflow.domain.Siege;
 import com.eventflow.domain.StatutBillet;
 import com.eventflow.domain.StatutEvenement;
 import com.eventflow.domain.StatutReservation;
@@ -15,6 +16,7 @@ import com.eventflow.repository.EvenementRepository;
 import com.eventflow.repository.ReservationRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,20 +33,29 @@ public class ReservationService {
     private final QrCodeService qrCodes;
     private final NotificationService notifications;
     private final ApplicationEventPublisher publisher;
+    private final PlanSalleService planSalles;
 
     public ReservationService(EvenementRepository evenements, ReservationRepository reservations,
                               BilletRepository billets, QrCodeService qrCodes,
-                              NotificationService notifications, ApplicationEventPublisher publisher) {
+                              NotificationService notifications, ApplicationEventPublisher publisher,
+                              PlanSalleService planSalles) {
         this.evenements = evenements;
         this.reservations = reservations;
         this.billets = billets;
         this.qrCodes = qrCodes;
         this.notifications = notifications;
         this.publisher = publisher;
+        this.planSalles = planSalles;
+    }
+
+    /** Reservation sans choix de sieges (evenement libre, ou attribution automatique si les places sont numerotees). */
+    @Transactional
+    public Reservation reserver(Long evenementId, int nombrePlaces, Utilisateur participant) {
+        return reserver(evenementId, nombrePlaces, null, participant);
     }
 
     @Transactional
-    public Reservation reserver(Long evenementId, int nombrePlaces, Utilisateur participant) {
+    public Reservation reserver(Long evenementId, int nombrePlaces, List<Long> siegeIds, Utilisateur participant) {
         if (nombrePlaces < 1 || nombrePlaces > PLACES_MAX_PAR_RESERVATION) {
             throw ApiException.demandeInvalide(
                     "Le nombre de places doit etre compris entre 1 et " + PLACES_MAX_PAR_RESERVATION);
@@ -58,6 +69,10 @@ public class ReservationService {
         if (!evenement.getDateDebut().isAfter(LocalDateTime.now())) {
             throw ApiException.demandeInvalide("Les reservations sont closes : l'evenement a deja commence");
         }
+        if (reservations.existsByParticipantAndEvenementAndStatut(
+                participant, evenement, StatutReservation.CONFIRMEE)) {
+            throw ApiException.demandeInvalide("Vous avez deja une reservation confirmee pour cet evenement");
+        }
         int restantes = evenement.getPlacesDisponibles();
         if (restantes < nombrePlaces) {
             throw ApiException.demandeInvalide(restantes == 0
@@ -65,7 +80,16 @@ public class ReservationService {
                     : "Places insuffisantes : il reste " + restantes + " place(s)");
         }
 
-        Reservation reservation = creerReservationConfirmee(evenement, nombrePlaces, participant);
+        List<Siege> choisis = null;
+        boolean choixDemande = siegeIds != null && !siegeIds.isEmpty();
+        if (choixDemande && !evenement.isPlacesNumerotees()) {
+            throw ApiException.demandeInvalide("Cet evenement n'a pas de places numerotees");
+        }
+        if (choixDemande) {
+            choisis = planSalles.verifierChoix(evenement, siegeIds, nombrePlaces);
+        }
+
+        Reservation reservation = creerReservationConfirmee(evenement, nombrePlaces, participant, choisis);
         notifications.notifier(participant, TypeNotification.CONFIRMATION, "Reservation confirmee",
                 "Votre reservation de " + nombrePlaces + " place(s) pour « " + evenement.getTitre()
                         + " » est confirmee.");
@@ -78,6 +102,18 @@ public class ReservationService {
      */
     @Transactional
     public Reservation creerReservationConfirmee(Evenement evenement, int nombrePlaces, Utilisateur participant) {
+        return creerReservationConfirmee(evenement, nombrePlaces, participant, null);
+    }
+
+    /** Variante avec sieges deja choisis ; pour un evenement numerote sans choix, les premiers sieges libres sont attribues. */
+    @Transactional
+    public Reservation creerReservationConfirmee(Evenement evenement, int nombrePlaces, Utilisateur participant,
+                                                 List<Siege> sieges) {
+        List<Siege> attribues = null;
+        if (evenement.isPlacesNumerotees()) {
+            attribues = sieges != null ? sieges : planSalles.premiersLibres(evenement, nombrePlaces);
+            planSalles.occuper(attribues);
+        }
         evenement.setPlacesDisponibles(evenement.getPlacesDisponibles() - nombrePlaces);
         evenements.save(evenement);
 
@@ -92,6 +128,9 @@ public class ReservationService {
             Billet billet = new Billet();
             billet.setReservation(reservation);
             billet.setCodeQR(qrCodes.generer());
+            if (attribues != null) {
+                billet.setSiege(attribues.get(i));
+            }
             billets.save(billet);
         }
         return reservation;
@@ -121,6 +160,10 @@ public class ReservationService {
 
         billetsReservation.forEach(b -> b.setStatut(StatutBillet.ANNULE));
         billets.saveAll(billetsReservation);
+        List<Siege> aLiberer = billetsReservation.stream().map(Billet::getSiege).filter(Objects::nonNull).toList();
+        if (!aLiberer.isEmpty()) {
+            planSalles.liberer(aLiberer);
+        }
 
         int places = evenement.getPlacesDisponibles() + reservation.getNombrePlaces();
         evenement.setPlacesDisponibles(Math.min(places, evenement.getCapacite()));

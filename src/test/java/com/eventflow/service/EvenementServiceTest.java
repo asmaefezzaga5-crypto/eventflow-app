@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.eventflow.domain.Categorie;
 import com.eventflow.domain.Evenement;
@@ -16,6 +18,7 @@ import com.eventflow.repository.CategorieRepository;
 import com.eventflow.repository.EvenementRepository;
 import com.eventflow.repository.ReservationRepository;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,12 +42,15 @@ class EvenementServiceTest {
     @Mock
     private ApplicationEventPublisher publisher;
 
+    @Mock
+    private PlanSalleService planSalles;
+
     private EvenementService service;
     private Utilisateur organisateur;
 
     @BeforeEach
     void preparer() {
-        service = new EvenementService(evenements, categories, reservations, publisher);
+        service = new EvenementService(evenements, categories, reservations, publisher, planSalles);
         organisateur = new Utilisateur();
         organisateur.setId(1L);
         organisateur.setRole(Role.ORGANISATEUR);
@@ -57,7 +63,7 @@ class EvenementServiceTest {
 
     private EvenementInput saisie(int capacite, LocalDateTime debut, LocalDateTime fin) {
         return new EvenementInput("Conference IA", "Description", 10L, debut.toString(), fin.toString(),
-                "FST Tetouan", "Tetouan", 35.57, -5.37, capacite, null, false);
+                "FST Tetouan", "Tetouan", 35.57, -5.37, capacite, null, false, null, null);
     }
 
     @Test
@@ -69,6 +75,28 @@ class EvenementServiceTest {
         assertEquals(100, e.getCapacite());
         assertEquals(100, e.getPlacesDisponibles());
         assertEquals(organisateur, e.getOrganisateur());
+    }
+
+    @Test
+    void un_evenement_numerote_a_pour_capacite_le_nombre_de_sieges_du_plan() {
+        LocalDateTime debut = LocalDateTime.now().plusDays(10);
+        EvenementInput saisie = new EvenementInput("Concert", "Description", 10L, debut.toString(),
+                debut.plusHours(3).toString(), "Salle", "Tetouan", 35.57, -5.37, 1, null, true, 5, 10);
+
+        Evenement e = service.creer(saisie, organisateur);
+
+        assertEquals(50, e.getCapacite());
+        assertEquals(50, e.getPlacesDisponibles());
+        org.mockito.Mockito.verify(planSalles).creerPlan(e, 5, 10);
+    }
+
+    @Test
+    void un_evenement_numerote_exige_les_dimensions_du_plan() {
+        LocalDateTime debut = LocalDateTime.now().plusDays(10);
+        EvenementInput saisie = new EvenementInput("Concert", "Description", 10L, debut.toString(),
+                debut.plusHours(3).toString(), "Salle", "Tetouan", 35.57, -5.37, 100, null, true, null, null);
+
+        assertThrows(ApiException.class, () -> service.creer(saisie, organisateur));
     }
 
     @Test
@@ -148,5 +176,34 @@ class EvenementServiceTest {
 
         assertEquals(5, modifie.getPlacesDisponibles());
         org.mockito.Mockito.verify(publisher).publishEvent(any(com.eventflow.event.PlacesLibereesEvent.class));
+    }
+
+    @Test
+    void a_moderer_ne_retourne_que_les_evenements_en_attente() {
+        Evenement enAttente = new Evenement();
+        enAttente.setId(21L);
+        enAttente.setStatut(StatutEvenement.EN_ATTENTE);
+        when(evenements.findByStatutOrderByDateCreationAsc(StatutEvenement.EN_ATTENTE))
+                .thenReturn(List.of(enAttente));
+
+        List<Evenement> resultat = service.aModerer();
+
+        assertEquals(1, resultat.size());
+        assertEquals(StatutEvenement.EN_ATTENTE, resultat.get(0).getStatut());
+        verify(evenements).findByStatutOrderByDateCreationAsc(StatutEvenement.EN_ATTENTE);
+    }
+
+    @Test
+    void moderer_accepte_approuve_et_masque_et_refuse_autres_statuts() {
+        Evenement existant = new Evenement();
+        existant.setId(30L);
+        existant.setStatut(StatutEvenement.EN_ATTENTE);
+        lenient().when(evenements.findById(30L)).thenReturn(Optional.of(existant));
+
+        assertThrows(ApiException.class, () -> service.moderer(30L, StatutEvenement.EN_ATTENTE));
+        assertThrows(ApiException.class, () -> service.moderer(30L, StatutEvenement.ANNULE));
+
+        assertEquals(StatutEvenement.APPROUVE, service.moderer(30L, StatutEvenement.APPROUVE).getStatut());
+        assertEquals(StatutEvenement.MASQUE, service.moderer(30L, StatutEvenement.MASQUE).getStatut());
     }
 }

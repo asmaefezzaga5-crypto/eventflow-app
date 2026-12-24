@@ -37,13 +37,16 @@ public class EvenementService {
     private final CategorieRepository categories;
     private final ReservationRepository reservations;
     private final ApplicationEventPublisher publisher;
+    private final PlanSalleService planSalles;
 
     public EvenementService(EvenementRepository evenements, CategorieRepository categories,
-                            ReservationRepository reservations, ApplicationEventPublisher publisher) {
+                            ReservationRepository reservations, ApplicationEventPublisher publisher,
+                            PlanSalleService planSalles) {
         this.evenements = evenements;
         this.categories = categories;
         this.reservations = reservations;
         this.publisher = publisher;
+        this.planSalles = planSalles;
     }
 
     @Transactional
@@ -55,13 +58,29 @@ public class EvenementService {
             throw ApiException.demandeInvalide("La date de debut doit etre dans le futur");
         }
 
+        boolean numerote = Boolean.TRUE.equals(in.placesNumerotees());
+        int capacite = in.capacite();
+        if (numerote) {
+            if (in.nbRangees() == null || in.nbColonnes() == null) {
+                throw ApiException.demandeInvalide(
+                        "Un evenement a places numerotees necessite nbRangees et nbColonnes");
+            }
+            PlanSalleService.verifierDimensions(in.nbRangees(), in.nbColonnes());
+            // la capacite est definie par le plan de salle
+            capacite = in.nbRangees() * in.nbColonnes();
+        }
+
         Evenement e = new Evenement();
         appliquer(e, in, debut, fin);
-        e.setCapacite(in.capacite());
-        e.setPlacesDisponibles(in.capacite());
+        e.setCapacite(capacite);
+        e.setPlacesDisponibles(capacite);
         e.setOrganisateur(organisateur);
         e.setStatut(StatutEvenement.EN_ATTENTE);
-        return evenements.save(e);
+        Evenement sauve = evenements.save(e);
+        if (numerote) {
+            planSalles.creerPlan(sauve, in.nbRangees(), in.nbColonnes());
+        }
+        return sauve;
     }
 
     @Transactional
@@ -75,6 +94,13 @@ public class EvenementService {
         LocalDateTime fin = parserDate(in.dateFin(), "dateFin");
         verifierChampsEtDates(in, debut, fin);
 
+        if (e.isPlacesNumerotees() != Boolean.TRUE.equals(in.placesNumerotees())) {
+            throw ApiException.demandeInvalide("Le mode places numerotees ne peut pas etre modifie apres la creation");
+        }
+        if (e.isPlacesNumerotees() && in.capacite() != e.getCapacite()) {
+            throw ApiException.demandeInvalide(
+                    "La capacite d'un evenement a places numerotees est definie par son plan de salle");
+        }
         int placesAvant = e.getPlacesDisponibles();
         int placesReservees = e.getCapacite() - e.getPlacesDisponibles();
         if (in.capacite() < placesReservees) {
@@ -99,6 +125,10 @@ public class EvenementService {
         if (reservations.existsByEvenement(e)) {
             throw ApiException.demandeInvalide(
                     "Suppression impossible : des reservations existent. Annulez l'evenement a la place.");
+        }
+        if (e.isPlacesNumerotees()) {
+            // le plan de salle et ses sieges referencent l'evenement : ils partent d'abord
+            planSalles.supprimerPlanDe(e.getId());
         }
         evenements.delete(e);
         return true;
@@ -169,6 +199,11 @@ public class EvenementService {
     @Transactional(readOnly = true)
     public List<Evenement> mesEvenements(Utilisateur organisateur) {
         return evenements.findByOrganisateurOrderByDateDebutAsc(organisateur);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Evenement> aModerer() {
+        return evenements.findByStatutOrderByDateCreationAsc(StatutEvenement.EN_ATTENTE);
     }
 
     // ---------- utilitaires ----------

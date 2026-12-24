@@ -37,9 +37,28 @@ eventflow:
   rappels:
     # Rappel envoye 24 h avant l'evenement ; verification toutes les heures
     cron: ${RAPPELS_CRON:0 0 * * * *}
+  liste-attente:
+    # Delai accorde pour confirmer une place proposee (0 = attribution immediate, comportement d'origine)
+    delai-confirmation-minutes: ${LISTE_ATTENTE_DELAI_MINUTES:60}
+    # Verification des propositions expirees : toutes les minutes
+    cron-expiration: ${LISTE_ATTENTE_CRON:0 * * * * *}
+  rapports:
+    # Dossier des PDF generes (a sauvegarder avec la base)
+    dossier: ${RAPPORTS_DOSSIER:./data/rapports}
   certificats:
-    # Les certificats ne peuvent etre generes qu'une fois l'evenement commence
-    evenement-commence-requis: ${CERTIFICATS_EVENEMENT_COMMENCE_REQUIS:false}
+    # Un certificat n'est delivre qu'apres la fin de l'evenement (dateFin depassee)
+    evenement-termine-requis: ${CERTIFICATS_EVENEMENT_TERMINE_REQUIS:true}
+    # Generation automatique apres la fin de l'evenement, verifiee toutes les 15 minutes
+    generation-automatique: ${CERTIFICATS_AUTO:true}
+    cron-generation: ${CERTIFICATS_CRON:0 */15 * * * *}
+    # Seuls les evenements termines depuis moins de N jours sont traites (pas de notification en masse du passe)
+    fenetre-generation-jours: ${CERTIFICATS_FENETRE_JOURS:30}
+  # URL publique du backend (HTTPS en production) : elle sert au QR code des certificats.
+  # Aucune valeur par defaut : a renseigner au deploiement par la variable d'environnement EVENTFLOW_PUBLIC_URL.
+  public-url: ${EVENTFLOW_PUBLIC_URL:}
+  cors:
+    # Origines autorisees pour les tests dans un navigateur (le port est libre)
+    origines: ${CORS_ORIGINES:http://localhost:*,http://127.0.0.1:*}
   admin:
     nom: Administrateur
     email: ${ADMIN_EMAIL:admin@eventflow.ma}

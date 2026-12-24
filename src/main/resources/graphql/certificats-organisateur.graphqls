@@ -1,0 +1,22 @@
+"Participant present (billet utilise, reservation valide) et etat de son certificat"
+type ParticipantEligible {
+  participantNom: String!
+  certificatDelivre: Boolean!
+  numero: String
+}
+
+type EligibiliteCertificats {
+  "Vrai quand la date de fin est depassee et que l'evenement n'est pas annule"
+  evenementTermine: Boolean!
+  nbEligibles: Int!
+  nbCertificats: Int!
+  nbRestants: Int!
+  participants: [ParticipantEligible!]!
+}
+
+extend type Query {
+  "Proprietaire de l'evenement ou administrateur"
+  certificatsEvenement(evenementId: ID!): [Certificat!]!
+  "Proprietaire de l'evenement ou administrateur"
+  eligibiliteCertificats(evenementId: ID!): EligibiliteCertificats!
+}

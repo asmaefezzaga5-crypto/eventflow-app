@@ -4,6 +4,7 @@ import com.eventflow.domain.Billet;
 import com.eventflow.domain.Evenement;
 import com.eventflow.domain.Reservation;
 import com.eventflow.domain.Role;
+import com.eventflow.domain.StatutAttente;
 import com.eventflow.domain.StatutBillet;
 import com.eventflow.domain.StatutReservation;
 import com.eventflow.domain.Utilisateur;
@@ -76,7 +77,9 @@ public class StatistiquesService {
         int capacite = e.getCapacite();
         int inscrits = capacite - e.getPlacesDisponibles();
         int presents = (int) billets.compter(e, StatutBillet.UTILISE);
-        int enAttente = (int) attente.countByEvenement(e);
+        // demandes ouvertes seulement (EN_ATTENTE ou PROPOSEE) : l'historique ne doit pas gonfler le compteur
+        int enAttente = (int) attente.countByEvenementAndStatutIn(
+                e, List.of(StatutAttente.EN_ATTENTE, StatutAttente.PROPOSEE));
         return new StatistiquesEvenement(capacite, inscrits, presents, e.getPlacesDisponibles(),
                 pourcentage(inscrits, capacite), pourcentage(presents, inscrits), enAttente);
     }

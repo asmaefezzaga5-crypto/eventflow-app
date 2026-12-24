@@ -1,0 +1,34 @@
+enum TypeRapport {
+  GENERAL
+  PARTICIPANTS
+  FREQUENTATION
+  LISTE_ATTENTE
+  GLOBAL
+}
+
+type Rapport {
+  id: ID!
+  evenementId: ID
+  evenementTitre: String
+  type: TypeRapport!
+  nomFichier: String!
+  auteurNom: String!
+  dateGeneration: String!
+  periodeDebut: String
+  periodeFin: String
+  "Chemin du PDF (GET avec l'en-tete Authorization)"
+  urlPdf: String!
+}
+
+extend type Query {
+  "Historique des rapports visibles par l'utilisateur"
+  rapports(evenementId: ID): [Rapport!]!
+  rapport(id: ID!): Rapport!
+}
+
+extend type Mutation {
+  genererRapport(evenementId: ID!, type: TypeRapport!): Rapport!
+  "Administrateur ; dates au format AAAA-MM-JJ, incluses"
+  genererRapportGlobal(dateDebut: String!, dateFin: String!): Rapport!
+  supprimerRapport(id: ID!): Boolean!
+}

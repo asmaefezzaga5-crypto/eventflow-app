@@ -55,7 +55,8 @@ class AdminServiceTest {
 
     @BeforeEach
     void preparer() {
-        service = new AdminService(utilisateurs, evenements, categories, reservations, connexions);
+        service = new AdminService(utilisateurs, evenements, categories, reservations, connexions,
+                org.mockito.Mockito.mock(PlanSalleService.class));
         admin = utilisateur(1L, "Admin", Role.ADMINISTRATEUR);
     }
 

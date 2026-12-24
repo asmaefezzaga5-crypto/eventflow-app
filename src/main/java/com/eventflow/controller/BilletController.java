@@ -19,8 +19,9 @@ public class BilletController {
         this.currentUser = currentUser;
     }
 
+    /** Reserve au role ORGANISATEUR ; l'identite vient du jeton JWT, jamais des arguments. */
     @MutationMapping
-    @PreAuthorize("hasAnyRole('ORGANISATEUR', 'ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('ORGANISATEUR')")
     public ResultatValidation validerBillet(@Argument String codeQR, @Argument Long evenementId) {
         return billetService.valider(codeQR, evenementId, currentUser.utilisateurRequis());
     }

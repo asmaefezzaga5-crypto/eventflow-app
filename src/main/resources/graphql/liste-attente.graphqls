@@ -1,0 +1,56 @@
+enum StatutAttente {
+  "Dans la file : le rang suit l'ordre d'inscription"
+  EN_ATTENTE
+  "Une place est proposee et retenue jusqu'a l'echeance"
+  PROPOSEE
+  "Proposition confirmee : la reservation est creee"
+  CONFIRMEE
+  "Echeance depassee sans confirmation"
+  EXPIREE
+  "Demande retiree, refusee, ou evenement annule"
+  ANNULEE
+}
+
+extend type EntreeListeAttente {
+  statut: StatutAttente!
+  dateProposition: String
+  "Echeance pour confirmer la place proposee (statut PROPOSEE)"
+  dateLimiteConfirmation: String
+  dateCloture: String
+}
+
+"Demande vue par l'organisateur : nom seulement (pas d'e-mail) ; rang 0 hors de la file"
+type DemandeAttente {
+  id: ID!
+  participantNom: String!
+  nombrePlaces: Int!
+  rang: Int!
+  statut: StatutAttente!
+  dateInscription: String!
+  dateProposition: String
+  dateLimiteConfirmation: String
+  dateCloture: String
+}
+
+type SituationAttente {
+  placesDisponibles: Int!
+  "Places retenues pour des propositions en cours (deja deduites des places disponibles)"
+  placesRetenues: Int!
+  nbEnAttente: Int!
+  nbPropositions: Int!
+  delaiConfirmationMinutes: Int!
+  "Toutes les demandes, historique compris, dans l'ordre d'inscription"
+  demandes: [DemandeAttente!]!
+}
+
+extend type Query {
+  "Proprietaire de l'evenement uniquement"
+  situationListeAttente(evenementId: ID!): SituationAttente!
+}
+
+extend type Mutation {
+  "Le participant confirme la place proposee avant l'echeance"
+  confirmerPlaceAttente(evenementId: ID!): Reservation!
+  "Le proprietaire propose la place au prochain participant (memes regles que la promotion automatique)"
+  promouvoirSuivantAttente(evenementId: ID!): DemandeAttente!
+}

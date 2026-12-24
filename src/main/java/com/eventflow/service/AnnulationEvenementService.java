@@ -4,6 +4,7 @@ import com.eventflow.domain.Billet;
 import com.eventflow.domain.EntreeListeAttente;
 import com.eventflow.domain.Evenement;
 import com.eventflow.domain.Reservation;
+import com.eventflow.domain.StatutAttente;
 import com.eventflow.domain.StatutBillet;
 import com.eventflow.domain.StatutReservation;
 import com.eventflow.domain.TypeNotification;
@@ -12,6 +13,7 @@ import com.eventflow.repository.BilletRepository;
 import com.eventflow.repository.EntreeListeAttenteRepository;
 import com.eventflow.repository.EvenementRepository;
 import com.eventflow.repository.ReservationRepository;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -20,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-/** Quand un evenement est annule : reservations et billets annules, liste d'attente videe, participants prevenus. */
+/** Quand un evenement est annule : reservations et billets annules, demandes d'attente annulees (historique conserve), participants prevenus. */
 @Service
 public class AnnulationEvenementService {
 
@@ -70,11 +72,17 @@ public class AnnulationEvenementService {
                     "Evenement annule", message);
         }
 
-        List<EntreeListeAttente> enAttente = attente.findByEvenement(evenement);
-        for (EntreeListeAttente entree : enAttente) {
+        // Les demandes ouvertes sont annulees (jamais supprimees) : l'historique de la liste d'attente est conserve.
+        LocalDateTime maintenant = LocalDateTime.now();
+        List<EntreeListeAttente> ouvertes = attente.findByEvenementOrderByIdAsc(evenement).stream()
+                .filter(entree -> entree.getStatut().estActive())
+                .toList();
+        for (EntreeListeAttente entree : ouvertes) {
             notifications.notifier(entree.getParticipant(), TypeNotification.EVENEMENT_ANNULE,
                     "Evenement annule", message);
+            entree.setStatut(StatutAttente.ANNULEE);
+            entree.setDateCloture(maintenant);
         }
-        attente.deleteAll(enAttente);
+        attente.saveAll(ouvertes);
     }
 }

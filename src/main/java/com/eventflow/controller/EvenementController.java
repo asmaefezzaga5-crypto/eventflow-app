@@ -53,6 +53,12 @@ public class EvenementController {
         return evenementService.mesEvenements(currentUser.utilisateurRequis());
     }
 
+    @QueryMapping
+    @PreAuthorize("hasRole('ADMINISTRATEUR')")
+    public List<Evenement> evenementsAModerer() {
+        return evenementService.aModerer();
+    }
+
     // ---------- mutations ----------
 
     @MutationMapping

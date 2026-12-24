@@ -32,17 +32,20 @@ public class AdminService {
     private final CategorieRepository categories;
     private final ReservationRepository reservations;
     private final ConnexionRepository connexions;
+    private final PlanSalleService planSalles;
 
     public AdminService(UtilisateurRepository utilisateurs,
                         EvenementRepository evenements,
                         CategorieRepository categories,
                         ReservationRepository reservations,
-                        ConnexionRepository connexions) {
+                        ConnexionRepository connexions,
+                        PlanSalleService planSalles) {
         this.utilisateurs = utilisateurs;
         this.evenements = evenements;
         this.categories = categories;
         this.reservations = reservations;
         this.connexions = connexions;
+        this.planSalles = planSalles;
     }
 
     // ------------------------------------------------------------ utilisateurs
@@ -104,6 +107,10 @@ public class AdminService {
         if (reservations.existsByEvenement(e)) {
             throw ApiException.demandeInvalide(
                     "Suppression impossible : des reservations existent. Masquez l'evenement a la place.");
+        }
+        if (e.isPlacesNumerotees()) {
+            // le plan de salle et ses sieges referencent l'evenement : ils partent d'abord
+            planSalles.supprimerPlanDe(e.getId());
         }
         evenements.delete(e);
         return true;

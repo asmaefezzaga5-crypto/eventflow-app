@@ -17,7 +17,16 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Validation d'un billet scanne : valide, deja utilise ou invalide (BF-17, BF-18). */
+/**
+ * Validation d'un billet scanne (BF-17, BF-18).
+ *
+ * <p>Ordre des controles : role de l'utilisateur, propriete de l'evenement (lue en base, jamais
+ * fournie par le client), etat de l'evenement, authenticite de la signature, existence du billet
+ * (sous verrou en ecriture), appartenance du billet a l'evenement, puis statut du billet.
+ * Les refus metier sont renvoyes comme resultats structures et non comme exceptions : une exception
+ * annulerait la transaction (et donc le passage a EXPIRE). Seuls les acces interdits (role) ou
+ * un evenement inexistant levent une erreur GraphQL.
+ */
 @Service
 public class BilletService {
 
@@ -35,36 +44,46 @@ public class BilletService {
 
     @Transactional
     public ResultatValidation valider(String codeQR, Long evenementId, Utilisateur organisateur) {
+        // Seul le role ORGANISATEUR valide des billets (l'administrateur n'est pas autorise).
+        if (organisateur.getRole() != Role.ORGANISATEUR) {
+            throw ApiException.interdit("Seuls les organisateurs peuvent valider des billets");
+        }
         Evenement evenement = evenements.findById(evenementId)
                 .orElseThrow(() -> ApiException.introuvable("Evenement introuvable"));
-        boolean proprietaire = evenement.getOrganisateur().getId().equals(organisateur.getId());
-        if (!proprietaire && organisateur.getRole() != Role.ADMINISTRATEUR) {
-            throw ApiException.interdit("Vous ne pouvez scanner que les billets de vos evenements");
+
+        // Le proprietaire vient de la base : on ne fait jamais confiance au client.
+        if (!evenement.getOrganisateur().getId().equals(organisateur.getId())) {
+            return refus(ResultatScan.EVENEMENT_NON_AUTORISE,
+                    "Cet evenement n'est pas gere par votre compte", null);
         }
         if (evenement.getStatut() == StatutEvenement.ANNULE) {
-            return refus(ResultatScan.INVALIDE, "Evenement annule", null);
+            return refus(ResultatScan.ANNULE, "Evenement annule", null);
         }
-        if (!qrCodes.estAuthentique(codeQR)) {
+        if (evenement.getStatut() == StatutEvenement.TERMINE) {
+            return refus(ResultatScan.EVENEMENT_TERMINE, "Evenement termine", null);
+        }
+        if (codeQR == null || !qrCodes.estAuthentique(codeQR)) {
             return refus(ResultatScan.INVALIDE, "Billet falsifie ou illisible", null);
         }
 
+        // Verrou en ecriture : deux scans simultanes du meme billet sont serialises.
         Optional<Billet> trouve = billets.findByCodeQRForUpdate(codeQR);
         if (trouve.isEmpty()) {
             return refus(ResultatScan.INVALIDE, "Billet inconnu", null);
         }
         Billet billet = trouve.get();
         if (!billet.getReservation().getEvenement().getId().equals(evenementId)) {
+            // Aucune information sur le billet n'est renvoyee : il peut appartenir a un autre organisateur.
             return refus(ResultatScan.INVALIDE, "Billet d'un autre evenement", null);
         }
 
         switch (billet.getStatut()) {
             case ANNULE:
-                return refus(ResultatScan.INVALIDE, "Billet annule", billet);
+                return refus(ResultatScan.ANNULE, "Billet annule", billet);
             case EXPIRE:
-                return refus(ResultatScan.INVALIDE, "Billet expire", billet);
+                return refus(ResultatScan.EVENEMENT_TERMINE, "Billet expire : l'evenement est termine", billet);
             case UTILISE:
-                return refus(ResultatScan.DEJA_UTILISE,
-                        "Deja utilise le " + FORMAT_DATE.format(billet.getDateValidation()), billet);
+                return refus(ResultatScan.DEJA_UTILISE, "Deja utilise" + quand(billet), billet);
             default:
                 break;
         }
@@ -73,7 +92,7 @@ public class BilletService {
         if (evenement.getDateFin().isBefore(LocalDateTime.now())) {
             billet.setStatut(StatutBillet.EXPIRE);
             billets.save(billet);
-            return refus(ResultatScan.INVALIDE, "Billet expire : l'evenement est termine", billet);
+            return refus(ResultatScan.EVENEMENT_TERMINE, "Billet expire : l'evenement est termine", billet);
         }
         billet.setStatut(StatutBillet.UTILISE);
         billet.setDateValidation(LocalDateTime.now());
@@ -81,6 +100,10 @@ public class BilletService {
         billets.save(billet);
         return new ResultatValidation(true, ResultatScan.VALIDE, "Billet valide",
                 billet.getReservation().getParticipant().getNom(), billet);
+    }
+
+    private String quand(Billet billet) {
+        return billet.getDateValidation() == null ? "" : " le " + FORMAT_DATE.format(billet.getDateValidation());
     }
 
     private ResultatValidation refus(ResultatScan resultat, String motif, Billet billet) {

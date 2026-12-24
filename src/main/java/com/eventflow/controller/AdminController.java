@@ -33,11 +33,6 @@ public class AdminController {
     }
 
     @QueryMapping
-    public List<Evenement> evenementsAModerer() {
-        return admin.aModerer();
-    }
-
-    @QueryMapping
     public StatistiquesPlateforme statistiquesPlateforme() {
         return admin.statistiques();
     }
