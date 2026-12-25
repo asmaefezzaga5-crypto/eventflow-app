@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config.dart';
 import '../../../core/theme.dart';
 import '../domain/evenement.dart';
 import 'evenements_providers.dart';
@@ -16,6 +17,23 @@ String moisCourt(DateTime d) => _moisCourts[d.month - 1];
 String heureCourte(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
+/// Adresse complète d'une image : une URL http(s) reste telle quelle ; un chemin du
+/// serveur (ex. /images/evenements/1.jpg) est complété avec l'adresse de l'API.
+String? urlImage(String? url) {
+  if (url == null || url.isEmpty) return null;
+  if (url.startsWith('http')) return url;
+  if (url.startsWith('/')) {
+    final api = Uri.parse(Config.apiUrl);
+    return Uri(
+            scheme: api.scheme,
+            host: api.host,
+            port: api.hasPort ? api.port : null,
+            path: url)
+        .toString();
+  }
+  return null;
+}
+
 /// Image d'événement. Tant que la photo charge (ou si elle est absente ou
 /// illisible), on affiche une illustration colorée propre à la catégorie.
 class ImageEvenement extends StatelessWidget {
@@ -29,12 +47,13 @@ class ImageEvenement extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fond = _IllustrationCategorie(categorie: categorie, hauteur: hauteur);
-    if (url == null || !url!.startsWith('http')) return fond;
+    final adresse = urlImage(url);
+    if (adresse == null) return fond;
     return SizedBox(
       height: hauteur,
       width: double.infinity,
       child: Image.network(
-        url!,
+        adresse,
         height: hauteur,
         width: double.infinity,
         fit: BoxFit.cover,

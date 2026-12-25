@@ -1,0 +1,2 @@
+Lot 12 - UI Ilham sur main (connexion/inscription, theme, navigation combinee, detail + reservation binome)
+Extraire dans mobile\ (ecrase lib\app.dart et lib\core\router.dart), puis: flutter pub get ; flutter analyze

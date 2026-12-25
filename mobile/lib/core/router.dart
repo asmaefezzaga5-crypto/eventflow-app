@@ -2,7 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../communaute/accueil_combine.dart';
+import '../communaute/accueil_page.dart';
 import '../communaute/decouvrir_screen.dart';
+import '../communaute/features/auth/presentation/login_page.dart';
+import '../communaute/features/auth/presentation/register_page.dart';
+import '../communaute/features/evenements/presentation/evenement_detail_page.dart';
+import '../communaute/profil_hub.dart';
 import '../communaute/features/home/home_page.dart';
 import '../communaute/features/carte/presentation/carte_page.dart';
 import '../communaute/features/favoris/presentation/favoris_page.dart';
@@ -26,17 +32,11 @@ import '../features/certificats/presentation/screens/verification_screen.dart';
 import '../features/rapports/presentation/screens/rapports_screen.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/chargement_screen.dart';
-import '../features/auth/presentation/connexion_screen.dart';
-import '../features/auth/presentation/inscription_screen.dart';
 import '../features/events/presentation/creer_evenement_screen.dart';
-import '../features/events/presentation/evenement_detail_screen.dart';
-import '../features/events/presentation/evenements_screen.dart';
 import '../features/events/domain/evenement.dart';
 import '../features/events/presentation/mes_evenements_screen.dart';
 import '../features/events/presentation/moderation_evenements_screen.dart';
-import '../features/profil/presentation/profil_screen.dart';
 import '../features/reservations/presentation/mes_billets_screen.dart';
-import '../shared/accueil_scaffold.dart';
 import '../features/events/presentation/screens/modifier_evenement_screen.dart';
 import '../features/tickets/presentation/screens/billet_detail_screen.dart';
 import '../features/scanner/presentation/screens/scanner_screen.dart';
@@ -77,8 +77,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/chargement', builder: (context, state) => const ChargementScreen()),
-      GoRoute(path: '/connexion', builder: (context, state) => const ConnexionScreen()),
-      GoRoute(path: '/inscription', builder: (context, state) => const InscriptionScreen()),
+      GoRoute(
+        path: '/connexion',
+        builder: (context, state) => LoginPage(
+          email: state.uri.queryParameters['email'],
+          inscrit: state.uri.queryParameters['inscrit'] == '1',
+        ),
+      ),
+      GoRoute(path: '/inscription', builder: (context, state) => const RegisterPage()),
       // Fonctionnalites de decouverte, reseau et administration.
       GoRoute(path: '/decouvrir', builder: (context, state) => const DecouvrirScreen()),
       GoRoute(
@@ -133,7 +139,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/evenement/:id',
-        builder: (context, state) => EvenementDetailScreen(id: state.pathParameters['id']!),
+        builder: (context, state) => EvenementDetailPage(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/evenement/:id/participants',
@@ -229,12 +235,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => AccueilScaffold(shell: shell),
+        builder: (context, state, shell) => AccueilCombine(shell: shell),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/evenements',
-              builder: (context, state) => const EvenementsScreen(),
+              builder: (context, state) => const AccueilPage(),
               routes: [
                 GoRoute(
                   path: 'creer',
@@ -248,7 +254,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: ':id',
                   builder: (context, state) =>
-                      EvenementDetailScreen(id: state.pathParameters['id']!),
+                      EvenementDetailPage(id: state.pathParameters['id']!),
                 ),
               ],
             ),
@@ -316,7 +322,40 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/profil', builder: (context, state) => const ProfilScreen()),
+            GoRoute(path: '/profil', builder: (context, state) => const ProfilHub()),
+          ]),
+          // Branches 6 a 9 : onglets propres a chaque role (voir AccueilCombine).
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/carte',
+              redirect: (context, state) =>
+                  ref.read(authProvider).utilisateur?.role == RoleUtilisateur.participant ? null : '/evenements',
+              builder: (context, state) => const CartePage(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/reseau',
+              redirect: (context, state) =>
+                  ref.read(authProvider).utilisateur?.role == RoleUtilisateur.participant ? null : '/evenements',
+              builder: (context, state) => const ReseauPage(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/utilisateurs',
+              redirect: (context, state) =>
+                  ref.read(authProvider).utilisateur?.role == RoleUtilisateur.administrateur ? null : '/evenements',
+              builder: (context, state) => const AdminUtilisateursPage(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/categories',
+              redirect: (context, state) =>
+                  ref.read(authProvider).utilisateur?.role == RoleUtilisateur.administrateur ? null : '/evenements',
+              builder: (context, state) => const AdminCategoriesPage(),
+            ),
           ]),
         ],
       ),
