@@ -309,7 +309,7 @@ void main() {
       (tester) async {
     final repo = _InMemoryEvenementRepository();
 
-    // 1. Participant : onglet Mes billets + redirection si acces /mes-evenements ou /moderation
+    // 1. Participant : onglet Billets + redirection si acces /mes-evenements ou /moderation
     final containerPart = ProviderContainer(
       overrides: [
         authProvider.overrideWith(() => _FakeAuthController(participant)),
@@ -323,18 +323,18 @@ void main() {
       container: containerPart,
       child: MaterialApp.router(routerConfig: routerPart),
     ));
-    await tester.pumpAndSettle();
+    await _pomper(tester);
 
-    expect(find.text('Mes billets'), findsOneWidget);
+    expect(find.text('Billets'), findsOneWidget);
     expect(find.text('Mes événements'), findsNothing);
     expect(find.text('Modération'), findsNothing);
 
     routerPart.go('/mes-evenements');
-    await tester.pumpAndSettle();
+    await _pomper(tester);
     expect(routerPart.routeInformationProvider.value.uri.path, '/evenements');
 
     routerPart.go('/moderation');
-    await tester.pumpAndSettle();
+    await _pomper(tester);
     expect(routerPart.routeInformationProvider.value.uri.path, '/evenements');
 
     // 2. Organisateur : onglet Mes evenements + redirection si acces /moderation
@@ -352,11 +352,11 @@ void main() {
       container: containerOrg,
       child: MaterialApp.router(routerConfig: routerOrg),
     ));
-    await tester.pumpAndSettle();
+    await _pomper(tester);
 
     expect(find.text('Mes événements'), findsOneWidget);
     routerOrg.go('/moderation');
-    await tester.pumpAndSettle();
+    await _pomper(tester);
     expect(routerOrg.routeInformationProvider.value.uri.path, '/evenements');
 
     // 3. Administrateur : onglet Moderation + redirection si acces /mes-evenements
@@ -374,11 +374,18 @@ void main() {
       container: containerAdmin,
       child: MaterialApp.router(routerConfig: routerAdmin),
     ));
-    await tester.pumpAndSettle();
+    await _pomper(tester);
 
     expect(find.text('Modération'), findsOneWidget);
     routerAdmin.go('/mes-evenements');
-    await tester.pumpAndSettle();
+    await _pomper(tester);
     expect(routerAdmin.routeInformationProvider.value.uri.path, '/evenements');
   });
+}
+
+/// L'accueil charge des donnees (spinners) : pumpAndSettle ne se terminerait jamais.
+Future<void> _pomper(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 300));
+  }
 }
