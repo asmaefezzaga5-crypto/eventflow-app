@@ -106,6 +106,10 @@ public class MeteoService {
         if (code == 45 || code == 48) {
             return "Brouillard";
         }
+        return libellePrecipitations(code);
+    }
+
+    private static String libellePrecipitations(int code) {
         if (code >= 51 && code <= 67) {
             return "Pluie";
         }

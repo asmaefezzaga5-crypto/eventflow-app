@@ -93,35 +93,43 @@ public class MoteurPdf {
         } else if (bloc instanceof ContenuRapport.Texte t) {
             document.add(new Paragraph(t.texte(), new Font(normal, 10.5f)));
         } else if (bloc instanceof ContenuRapport.Fiche f) {
-            PdfPTable table = new PdfPTable(new float[] {2f, 3f});
-            table.setWidthPercentage(100);
-            table.setSpacingBefore(4);
-            table.setSplitLate(false);
-            for (ContenuRapport.Ligne l : f.lignes()) {
-                table.addCell(cellule(l.libelle(), new Font(gras, 10), PALE));
-                table.addCell(cellule(l.valeur(), new Font(normal, 10), null));
-            }
-            document.add(table);
+            document.add(fiche(f));
         } else if (bloc instanceof ContenuRapport.Tableau t) {
-            PdfPTable table = new PdfPTable(t.largeurs());
-            table.setWidthPercentage(100);
-            table.setSpacingBefore(4);
-            table.setHeaderRows(1);
-            table.setSplitLate(false);
-            for (String entete : t.entetes()) {
-                table.addCell(cellule(entete, new Font(gras, 9, Font.NORMAL, Color.WHITE), INDIGO));
-            }
-            int rang = 0;
-            for (var ligne : t.lignes()) {
-                Color fond = rang++ % 2 == 1 ? PALE : null;
-                for (String valeur : ligne) {
-                    table.addCell(cellule(valeur, new Font(normal, 9), fond));
-                }
-            }
-            document.add(table);
+            document.add(tableau(t));
         } else if (bloc instanceof ContenuRapport.Graphique g) {
             document.add(graphique(writer, g));
         }
+    }
+
+    private PdfPTable fiche(ContenuRapport.Fiche f) {
+        PdfPTable table = new PdfPTable(new float[] {2f, 3f});
+        table.setWidthPercentage(100);
+        table.setSpacingBefore(4);
+        table.setSplitLate(false);
+        for (ContenuRapport.Ligne l : f.lignes()) {
+            table.addCell(cellule(l.libelle(), new Font(gras, 10), PALE));
+            table.addCell(cellule(l.valeur(), new Font(normal, 10), null));
+        }
+        return table;
+    }
+
+    private PdfPTable tableau(ContenuRapport.Tableau t) throws DocumentException {
+        PdfPTable table = new PdfPTable(t.largeurs());
+        table.setWidthPercentage(100);
+        table.setSpacingBefore(4);
+        table.setHeaderRows(1);
+        table.setSplitLate(false);
+        for (String entete : t.entetes()) {
+            table.addCell(cellule(entete, new Font(gras, 9, Font.NORMAL, Color.WHITE), INDIGO));
+        }
+        int rang = 0;
+        for (var ligne : t.lignes()) {
+            Color fond = rang++ % 2 == 1 ? PALE : null;
+            for (String valeur : ligne) {
+                table.addCell(cellule(valeur, new Font(normal, 9), fond));
+            }
+        }
+        return table;
     }
 
     private void titreSection(Document document, String titre) throws DocumentException {

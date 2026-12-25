@@ -65,39 +65,45 @@ public class AlerteMeteoService {
 
         Map<Long, Evenement> evenements = new LinkedHashMap<>();
         Map<Long, Map<Long, Utilisateur>> destinataires = new LinkedHashMap<>();
-        for (Reservation r : concernees) {
-            Evenement e = r.getEvenement();
-            evenements.putIfAbsent(e.getId(), e);
-            Map<Long, Utilisateur> liste = destinataires.computeIfAbsent(e.getId(), k -> new LinkedHashMap<>());
-            liste.put(r.getParticipant().getId(), r.getParticipant());
-            Utilisateur orga = e.getOrganisateur();
-            if (orga != null) {
-                liste.put(orga.getId(), orga);
-            }
-        }
+        concernees.forEach(r -> ajouterDestinataires(r, evenements, destinataires));
 
         int envoyees = 0;
         for (Evenement e : evenements.values()) {
-            Optional<Meteo> prevision = meteoService.prevision(e);
-            if (prevision.isEmpty()) {
+            Optional<Meteo> prevision = meteoService.prevision(e)
+                    .filter(m -> simuler || m.alerte() != null);
+            if (prevision.isPresent()) {
+                envoyees += alerter(e, prevision.get(), destinataires.get(e.getId()).values(), simuler);
+            }
+        }
+        return envoyees;
+    }
+
+    private void ajouterDestinataires(Reservation r, Map<Long, Evenement> evenements,
+                                      Map<Long, Map<Long, Utilisateur>> destinataires) {
+        Evenement e = r.getEvenement();
+        evenements.putIfAbsent(e.getId(), e);
+        Map<Long, Utilisateur> liste = destinataires.computeIfAbsent(e.getId(), k -> new LinkedHashMap<>());
+        liste.put(r.getParticipant().getId(), r.getParticipant());
+        Utilisateur orga = e.getOrganisateur();
+        if (orga != null) {
+            liste.put(orga.getId(), orga);
+        }
+    }
+
+    /** Notifie les destinataires d'un evenement et retourne le nombre de notifications creees. */
+    private int alerter(Evenement e, Meteo meteo, Iterable<Utilisateur> destinataires, boolean simuler) {
+        String detail = meteo.alerte() != null ? meteo.alerte() : "Simulation : " + meteo.libelle();
+        String titre = (simuler ? "Alerte meteo (test) : " : "Alerte meteo : ") + e.getTitre();
+        String contenu = "Meteo defavorable prevue pour « " + e.getTitre() + " » le "
+                + FORMAT.format(e.getDateDebut()) + " : " + detail + ".";
+        int envoyees = 0;
+        for (Utilisateur u : destinataires) {
+            if (!simuler && dejaEnvoyees.existsByUtilisateurAndTypeAndTitre(
+                    u, TypeNotification.ALERTE_METEO, titre)) {
                 continue;
             }
-            Meteo meteo = prevision.get();
-            if (meteo.alerte() == null && !simuler) {
-                continue;
-            }
-            String detail = meteo.alerte() != null ? meteo.alerte() : "Simulation : " + meteo.libelle();
-            String titre = (simuler ? "Alerte meteo (test) : " : "Alerte meteo : ") + e.getTitre();
-            String contenu = "Meteo defavorable prevue pour « " + e.getTitre() + " » le "
-                    + FORMAT.format(e.getDateDebut()) + " : " + detail + ".";
-            for (Utilisateur u : destinataires.get(e.getId()).values()) {
-                if (!simuler && dejaEnvoyees.existsByUtilisateurAndTypeAndTitre(
-                        u, TypeNotification.ALERTE_METEO, titre)) {
-                    continue;
-                }
-                notifications.notifier(u, TypeNotification.ALERTE_METEO, titre, contenu);
-                envoyees++;
-            }
+            notifications.notifier(u, TypeNotification.ALERTE_METEO, titre, contenu);
+            envoyees++;
         }
         return envoyees;
     }

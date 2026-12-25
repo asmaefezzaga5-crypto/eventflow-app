@@ -85,17 +85,20 @@ public class RecommandationService {
                 .toList();
     }
 
+    private static int pointsInteret(String interet, String categorie, String texte) {
+        if (!categorie.isEmpty() && (categorie.contains(interet) || interet.contains(categorie))) {
+            return POINTS_CATEGORIE;
+        }
+        return texte.contains(interet) ? POINTS_TEXTE : 0;
+    }
+
     static int score(Evenement e, List<String> interets, String ville, Set<Long> categoriesFavorites) {
         String categorie = e.getCategorie() == null ? "" : normaliser(e.getCategorie().getNom());
         String texte = normaliser(e.getTitre() + " " + (e.getDescription() == null ? "" : e.getDescription()));
 
         int points = 0;
         for (String interet : interets) {
-            if (!categorie.isEmpty() && (categorie.contains(interet) || interet.contains(categorie))) {
-                points += POINTS_CATEGORIE;
-            } else if (texte.contains(interet)) {
-                points += POINTS_TEXTE;
-            }
+            points += pointsInteret(interet, categorie, texte);
         }
         if (!ville.isEmpty() && ville.equals(normaliser(e.getVille()))) {
             points += POINTS_VILLE;

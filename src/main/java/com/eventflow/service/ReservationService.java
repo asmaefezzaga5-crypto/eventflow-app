@@ -54,15 +54,8 @@ public class ReservationService {
         return reserver(evenementId, nombrePlaces, null, participant);
     }
 
-    @Transactional
-    public Reservation reserver(Long evenementId, int nombrePlaces, List<Long> siegeIds, Utilisateur participant) {
-        if (nombrePlaces < 1 || nombrePlaces > PLACES_MAX_PAR_RESERVATION) {
-            throw ApiException.demandeInvalide(
-                    "Le nombre de places doit etre compris entre 1 et " + PLACES_MAX_PAR_RESERVATION);
-        }
-        // Verrou en ecriture : la verification de capacite et la decrementation sont atomiques (BNF-10)
-        Evenement evenement = evenements.findByIdForUpdate(evenementId)
-                .orElseThrow(() -> ApiException.introuvable("Evenement introuvable"));
+    /** Regles d'ouverture, de doublon et de capacite. */
+    private void verifierReservable(Evenement evenement, int nombrePlaces, Utilisateur participant) {
         if (evenement.getStatut() != StatutEvenement.APPROUVE) {
             throw ApiException.demandeInvalide("Cet evenement n'est pas ouvert aux reservations");
         }
@@ -79,15 +72,30 @@ public class ReservationService {
                     ? "Evenement complet"
                     : "Places insuffisantes : il reste " + restantes + " place(s)");
         }
+    }
 
-        List<Siege> choisis = null;
-        boolean choixDemande = siegeIds != null && !siegeIds.isEmpty();
-        if (choixDemande && !evenement.isPlacesNumerotees()) {
+    /** Sieges demandes, ou null si le participant n'en choisit pas. */
+    private List<Siege> choisirSieges(Evenement evenement, List<Long> siegeIds, int nombrePlaces) {
+        if (siegeIds == null || siegeIds.isEmpty()) {
+            return null;
+        }
+        if (!evenement.isPlacesNumerotees()) {
             throw ApiException.demandeInvalide("Cet evenement n'a pas de places numerotees");
         }
-        if (choixDemande) {
-            choisis = planSalles.verifierChoix(evenement, siegeIds, nombrePlaces);
+        return planSalles.verifierChoix(evenement, siegeIds, nombrePlaces);
+    }
+
+    @Transactional
+    public Reservation reserver(Long evenementId, int nombrePlaces, List<Long> siegeIds, Utilisateur participant) {
+        if (nombrePlaces < 1 || nombrePlaces > PLACES_MAX_PAR_RESERVATION) {
+            throw ApiException.demandeInvalide(
+                    "Le nombre de places doit etre compris entre 1 et " + PLACES_MAX_PAR_RESERVATION);
         }
+        // Verrou en ecriture : la verification de capacite et la decrementation sont atomiques (BNF-10)
+        Evenement evenement = evenements.findByIdForUpdate(evenementId)
+                .orElseThrow(() -> ApiException.introuvable("Evenement introuvable"));
+        verifierReservable(evenement, nombrePlaces, participant);
+        List<Siege> choisis = choisirSieges(evenement, siegeIds, nombrePlaces);
 
         Reservation reservation = creerReservationConfirmee(evenement, nombrePlaces, participant, choisis);
         notifications.notifier(participant, TypeNotification.CONFIRMATION, "Reservation confirmee",

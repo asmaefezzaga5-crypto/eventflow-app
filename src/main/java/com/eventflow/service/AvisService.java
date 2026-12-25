@@ -36,6 +36,27 @@ public class AvisService {
         this.evenementTermineRequis = evenementTermineRequis;
     }
 
+    /** Commentaire sans espaces superflus, null s'il est vide. */
+    private String nettoyerCommentaire(String commentaire) {
+        String texte = commentaire == null ? null : commentaire.trim();
+        if (texte == null || texte.isEmpty()) {
+            return null;
+        }
+        if (texte.length() > COMMENTAIRE_MAX) {
+            throw ApiException.demandeInvalide("Commentaire trop long (" + COMMENTAIRE_MAX + " caracteres maximum)");
+        }
+        return texte;
+    }
+
+    private void verifierParticipation(Utilisateur utilisateur, Long evenementId) {
+        boolean aParticipe = reservations.findByParticipantOrderByDateReservationDesc(utilisateur).stream()
+                .anyMatch(r -> r.getStatut() == StatutReservation.CONFIRMEE
+                        && r.getEvenement().getId().equals(evenementId));
+        if (!aParticipe) {
+            throw ApiException.interdit("Seuls les participants a l'evenement peuvent donner leur avis");
+        }
+    }
+
     /**
      * Cree ou remplace l'avis de l'utilisateur. Il faut avoir une reservation confirmee et,
      * par defaut, que l'evenement soit termine.
@@ -45,13 +66,7 @@ public class AvisService {
         if (note < 1 || note > 5) {
             throw ApiException.demandeInvalide("La note doit etre comprise entre 1 et 5");
         }
-        String texte = commentaire == null ? null : commentaire.trim();
-        if (texte != null && texte.isEmpty()) {
-            texte = null;
-        }
-        if (texte != null && texte.length() > COMMENTAIRE_MAX) {
-            throw ApiException.demandeInvalide("Commentaire trop long (" + COMMENTAIRE_MAX + " caracteres maximum)");
-        }
+        String texte = nettoyerCommentaire(commentaire);
 
         Evenement e = evenements.findById(evenementId)
                 .filter(ev -> ev.getStatut() == StatutEvenement.APPROUVE
@@ -62,12 +77,7 @@ public class AvisService {
             throw ApiException.demandeInvalide("Vous pourrez donner votre avis une fois l'evenement termine");
         }
 
-        boolean aParticipe = reservations.findByParticipantOrderByDateReservationDesc(utilisateur).stream()
-                .anyMatch(r -> r.getStatut() == StatutReservation.CONFIRMEE
-                        && r.getEvenement().getId().equals(evenementId));
-        if (!aParticipe) {
-            throw ApiException.interdit("Seuls les participants a l'evenement peuvent donner leur avis");
-        }
+        verifierParticipation(utilisateur, evenementId);
 
         Avis a = avis.findByUtilisateurAndEvenementId(utilisateur, evenementId).orElseGet(Avis::new);
         a.setUtilisateur(utilisateur);
