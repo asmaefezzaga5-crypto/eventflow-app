@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'communaute/core/theme.dart';
 import 'core/router.dart';
-import 'core/theme.dart';
 
 class EventFlowApp extends ConsumerWidget {
   const EventFlowApp({super.key});
@@ -13,8 +13,8 @@ class EventFlowApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'EventFlow',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.clair(),
-      darkTheme: AppTheme.sombre(),
+      theme: appTheme(),
+      darkTheme: appThemeSombre(),
       themeMode: ThemeMode.system,
       routerConfig: router,
     );
